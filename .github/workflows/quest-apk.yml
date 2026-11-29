@@ -140,7 +140,7 @@ jobs:
             echo '```'
             echo "### Quest-related manifest entries"
             echo '```'
-            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -iE 'oculus|horizon|vr|immersive|category|meta-data|android:name\(0x01010003\)=\"(android.intent|com\.)' | head -40
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -A2 -E 'APP_MODE|handtracking|headtracking|HAND_TRACKING|intent.category.VR' | grep -vE '^--$' | head -40
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           SHA=$(keytool -list -v -keystore signing/chelsea-explorer.keystore -alias chelsea -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" | grep -E 'SHA256:' | head -1 | sed -E 's/.*SHA256:[[:space:]]*//')
@@ -151,6 +151,14 @@ jobs:
           [ -f app-release-bundle.aab ] && cp app-release-bundle.aab "out/chelsea-explorer-$(jq -r .appVersion twa-manifest.json)-${{ steps.key.outputs.kind }}.aab" || true
           { echo "### Digital Asset Links for this signing key"; echo '```json'; cat out/assetlinks.json; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           cp twa-manifest.json out/
+
+      - name: Copy of the APK in the log (for review tools that can't reach artifact storage)
+        if: github.event_name == 'push'
+        working-directory: android/out
+        run: |
+          f=$(ls *.apk | head -1)
+          echo "APK $f sha256 $(sha256sum "$f" | cut -d' ' -f1)"
+          echo "-----BEGIN APK BASE64-----"; base64 -w 76 "$f"; echo "-----END APK BASE64-----"
 
       - uses: actions/upload-artifact@v4
         with:
