@@ -20,7 +20,7 @@
     "path": "./signing/chelsea-explorer.keystore",
     "alias": "chelsea"
   },
-  "appVersionName": "0.1.0",
+  "appVersion": "0.1.0",
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",

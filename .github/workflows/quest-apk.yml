@@ -58,7 +58,10 @@ jobs:
       - name: Install Meta Bubblewrap CLI
         run: |
           npm install --global "@meta-quest/bubblewrap-cli@${BUBBLEWRAP_VERSION}"
-          # point Bubblewrap at the runner's JDK and Android SDK first (no interactive downloads)
+          # point Bubblewrap at the runner's JDK and Android SDK first (no interactive downloads).
+          # Bubblewrap checks for a 'tools' (or 'bin') folder at the SDK root; the runner keeps the
+          # command-line tools under cmdline-tools/latest, so link them where Bubblewrap looks.
+          [ -e "$ANDROID_HOME/tools" ] || sudo ln -s "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
           echo "## Tools" >> "$GITHUB_STEP_SUMMARY"
@@ -144,8 +147,8 @@ jobs:
           PKG=$(jq -r .packageId twa-manifest.json)
           mkdir -p out
           jq -n --arg p "$PKG" --arg s "$SHA" '[{relation:["delegate_permission/common.handle_all_urls"],target:{namespace:"android_app",package_name:$p,sha256_cert_fingerprints:[$s]}}]' > out/assetlinks.json
-          cp "$APK" "out/chelsea-explorer-$(jq -r .appVersionName twa-manifest.json)-${{ steps.key.outputs.kind }}.apk"
-          [ -f app-release-bundle.aab ] && cp app-release-bundle.aab "out/chelsea-explorer-$(jq -r .appVersionName twa-manifest.json)-${{ steps.key.outputs.kind }}.aab" || true
+          cp "$APK" "out/chelsea-explorer-$(jq -r .appVersion twa-manifest.json)-${{ steps.key.outputs.kind }}.apk"
+          [ -f app-release-bundle.aab ] && cp app-release-bundle.aab "out/chelsea-explorer-$(jq -r .appVersion twa-manifest.json)-${{ steps.key.outputs.kind }}.aab" || true
           { echo "### Digital Asset Links for this signing key"; echo '```json'; cat out/assetlinks.json; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           cp twa-manifest.json out/
 
