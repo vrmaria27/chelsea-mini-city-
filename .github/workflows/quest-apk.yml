@@ -70,7 +70,9 @@ jobs:
           root=$(npm root -g)
           echo "Meta-specific fields in @meta-quest/bubblewrap-core:"
           grep -rhoE '(horizonOS|horizonBilling|horizonPlatform|isMetaQuest)[A-Za-z]*' "$root/@meta-quest" 2>/dev/null | sort | uniq -c | sort -rn
-          echo "How 'update' uses webManifestUrl:"; grep -rn "webManifestUrl" "$root/@meta-quest/bubblewrap-cli/dist/lib/cmds/update.js" | head
+          core=$(dirname $(find "$root/@meta-quest" -name TwaManifest.js -path '*core*' | head -1))
+          echo "Version fields:"; grep -nE "appVersion" "$core/TwaManifest.js" | head -12
+          echo "SDK validation:"; grep -n -B2 -A14 "validatePath" "$core/androidSdk/AndroidSdkTools.js" | head -60
 
       - name: Signing key
         id: key
