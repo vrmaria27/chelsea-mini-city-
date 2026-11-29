@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Chelsea Explorer</title>
   <meta name="description" content="Explore a reconstructed model of Sloane Square and King's Road, Chelsea, as a tabletop miniature and at street level, on Meta Quest 3 (WebXR) or desktop." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 30V14l8-6 8 6v16z' fill='%23a9563f'/%3E%3Cpath d='M18 30V18l5-4 5 4v12z' fill='%23f0e7d4'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#2f5a45" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="alternate icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 30V14l8-6 8 6v16z' fill='%23a9563f'/%3E%3Cpath d='M18 30V18l5-4 5 4v12z' fill='%23f0e7d4'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #e9e3d8; --card: rgba(250, 246, 238, 0.93); --ink: #2e2a26; --soft: #6f655a; --line: #e0d4bf;
@@ -241,6 +244,18 @@
   </div>
 
   <div id="vr" class="card"></div>
+
+  <!-- Installed app (Meta Quest PWA): shown while VR starts, if it can't start, and after leaving VR -->
+  <div id="launch" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="launchTitle">
+    <div class="card">
+      <h2 id="launchTitle">Chelsea Explorer</h2>
+      <p id="launchText" class="sub">Starting VR…</p>
+      <p class="actions" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="primary" id="launchVR" hidden>Enter VR</button>
+        <button id="launchScreen" hidden>Explore on the screen instead</button>
+      </p>
+    </div>
+  </div>
   <div id="attribution"></div>
 
   <div id="about" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="aboutTitle">

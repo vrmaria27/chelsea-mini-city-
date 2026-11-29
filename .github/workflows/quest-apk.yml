@@ -1,0 +1,158 @@
+# Builds the Meta Quest package (an immersive WebXR PWA wrapped as a Trusted Web Activity) with Meta's
+# Bubblewrap CLI, verifies it, and uploads it as a workflow artifact. It never publishes, deploys or
+# submits anything.
+#
+# Signing:
+#  - If the repository secrets QUEST_KEYSTORE_B64, QUEST_KEYSTORE_PASSWORD and QUEST_KEY_PASSWORD exist,
+#    the APK is signed with that key (alias "chelsea"): a release-ready, updatable build.
+#  - Otherwise a throwaway TEST key is generated inside this run and discarded afterwards. That APK can be
+#    sideloaded for testing, but a later build can't update it in place (different key), and its
+#    assetlinks.json only matches this one build.
+# Passwords are masked and never printed; the keystore is never uploaded.
+name: Quest package (APK)
+
+on:
+  push:
+    branches: [quest-pwa]
+    paths: [android/twa-manifest.json, .github/workflows/quest-apk.yml, public/icons/**]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BUBBLEWRAP_VERSION: 1.24.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Live site checks (read-only)
+        run: |
+          set +e
+          {
+            echo "## Live hosting checks"
+            for u in \
+              https://vrmaria27.github.io/chelsea-mini-city-/ \
+              https://vrmaria27.github.io/chelsea-mini-city-/manifest.webmanifest \
+              https://vrmaria27.github.io/chelsea-mini-city-/icons/icon-512.png \
+              https://vrmaria27.github.io/.well-known/assetlinks.json \
+              https://vrmaria27.github.io/chelsea-mini-city-/.well-known/assetlinks.json; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' -L "$u")
+              ctype=$(curl -s -o /dev/null -w '%{content_type}' -L "$u")
+              echo "- $code $ctype $u"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Meta Bubblewrap CLI
+        run: |
+          npm install --global "@meta-quest/bubblewrap-cli@${BUBBLEWRAP_VERSION}"
+          bubblewrap --version || true
+          echo "## Tools" >> "$GITHUB_STEP_SUMMARY"
+          echo "- @meta-quest/bubblewrap-cli $(npm ls -g --depth=0 @meta-quest/bubblewrap-cli | grep -o 'bubblewrap-cli@[0-9.]*')" >> "$GITHUB_STEP_SUMMARY"
+          echo "- $(java -version 2>&1 | head -1)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- node $(node --version)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Android SDK: $ANDROID_HOME; build-tools: $(ls $ANDROID_HOME/build-tools | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
+          # point Bubblewrap at the runner's JDK and Android SDK (no interactive downloads)
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          # record which Meta-specific project fields this CLI version understands
+          root=$(npm root -g)
+          echo "Meta-specific fields in @meta-quest/bubblewrap-core:"
+          grep -rhoE '(horizon|metaQuest|isMetaQuest|MetaQuest)[A-Za-z]*' "$root/@meta-quest" 2>/dev/null | sort | uniq -c | sort -rn | head -30
+
+      - name: Signing key
+        id: key
+        env:
+          KS_B64: ${{ secrets.QUEST_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.QUEST_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.QUEST_KEY_PASSWORD }}
+        working-directory: android
+        run: |
+          mkdir -p signing
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KS_B64" | base64 -d > signing/chelsea-explorer.keystore
+            echo "kind=release" >> "$GITHUB_OUTPUT"
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+            echo "Signing with the repository's release key (secrets)."
+          else
+            P=$(openssl rand -hex 24)
+            echo "::add-mask::$P"
+            keytool -genkeypair -keystore signing/chelsea-explorer.keystore -alias chelsea \
+              -keyalg RSA -keysize 2048 -validity 3650 -storepass "$P" -keypass "$P" \
+              -dname "CN=Chelsea Explorer TEST ONLY, O=Throwaway CI test key" >/dev/null 2>&1
+            echo "kind=test" >> "$GITHUB_OUTPUT"
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$P" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$P" >> "$GITHUB_ENV"
+            echo "No release key in the repository secrets: signing with a throwaway TEST key."
+          fi
+
+      - name: Generate the Android project (bubblewrap update)
+        working-directory: android
+        run: bubblewrap update --skipVersionUpgrade
+
+      - name: Gradle settings from Meta's packaging guide
+        working-directory: android
+        run: |
+          # Meta: targetSdk 34 (with the lint suppression) and mavenCentral instead of jcenter
+          sed -i -E 's/^([[:space:]]*)targetSdkVersion[[:space:]]+[0-9]+/\1\/\/noinspection ExpiredTargetSdkVersion\n\1targetSdkVersion 34/' app/build.gradle
+          sed -i 's/jcenter()/mavenCentral()/' build.gradle app/build.gradle 2>/dev/null || true
+          grep -nE 'targetSdk|minSdk|versionCode|versionName|applicationId' app/build.gradle
+
+      - name: Build and sign (bubblewrap build)
+        working-directory: android
+        run: bubblewrap build --skipPwaValidation
+
+      - name: Verify the package
+        id: verify
+        working-directory: android
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          APK=app-release-signed.apk
+          test -f "$APK"
+          {
+            echo "## Package"
+            echo "- signing: **${{ steps.key.outputs.kind }}** key"
+            echo "- size: $(du -h $APK | cut -f1)"
+            echo '```'
+            "$BT/aapt2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|launchable-activity|uses-permission|uses-feature|native-code)" || true
+            echo '```'
+            echo "### Signature"
+            echo '```'
+            "$BT/apksigner" verify --verbose --print-certs "$APK" | grep -vE 'WARNING' | head -20
+            echo '```'
+            echo "### Quest-related manifest entries"
+            echo '```'
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -iE 'oculus|horizon|vr|immersive|category|meta-data|android:name\(0x01010003\)=\"(android.intent|com\.)' | head -40
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          SHA=$(keytool -list -v -keystore signing/chelsea-explorer.keystore -alias chelsea -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" | grep -E 'SHA256:' | head -1 | sed -E 's/.*SHA256:[[:space:]]*//')
+          PKG=$(jq -r .packageId twa-manifest.json)
+          mkdir -p out
+          jq -n --arg p "$PKG" --arg s "$SHA" '[{relation:["delegate_permission/common.handle_all_urls"],target:{namespace:"android_app",package_name:$p,sha256_cert_fingerprints:[$s]}}]' > out/assetlinks.json
+          cp "$APK" "out/chelsea-explorer-$(jq -r .appVersionName twa-manifest.json)-${{ steps.key.outputs.kind }}.apk"
+          [ -f app-release-bundle.aab ] && cp app-release-bundle.aab "out/chelsea-explorer-$(jq -r .appVersionName twa-manifest.json)-${{ steps.key.outputs.kind }}.aab" || true
+          { echo "### Digital Asset Links for this signing key"; echo '```json'; cat out/assetlinks.json; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          cp twa-manifest.json out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chelsea-explorer-quest-${{ steps.key.outputs.kind }}
+          path: android/out/
+          retention-days: 30
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf android/signing

@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Chelsea Explorer",
+  "short_name": "Chelsea Explorer",
+  "description": "Explore a reconstruction of Sloane Square and King's Road, Chelsea: a tabletop miniature and a walk at street level, in VR on Meta Quest or on a desktop.",
+  "lang": "en-GB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#e9e3d8",
+  "theme_color": "#2f5a45",
+  "categories": ["travel", "education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

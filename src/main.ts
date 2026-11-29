@@ -664,6 +664,16 @@ document.addEventListener('visibilitychange', () => {
 // ---------------------------------------------------------------------------------------------
 // WebXR
 
+/**
+ * Running as the installed Meta Quest app (a Trusted Web Activity). Meta documents
+ * window.getDigitalGoodsService as the check that the page runs inside the PWA package; a standalone
+ * display mode (an installed web app) is treated the same way, and if the browser then refuses to start
+ * VR without a click, the visitor gets an Enter VR button instead of a blank screen.
+ */
+const launchedAsApp = (window as unknown as { getDigitalGoodsService?: unknown }).getDigitalGoodsService !== undefined
+  || (window.matchMedia?.('(display-mode: standalone)').matches ?? false);
+
+let entering = false;
 const vrBox = $('vr');
 async function setupVR(): Promise<void> {
   if (!window.isSecureContext) {
@@ -672,6 +682,7 @@ async function setupVR(): Promise<void> {
   }
   if (!navigator.xr) {
     vrBox.innerHTML = '<p><b>VR is not available in this browser.</b> Explore on the desktop here, or open this page in the Meta Quest Browser.</p>';
+    if (launchedAsApp) showLaunch('failed', 'This device doesn’t offer immersive VR to the app. You can still explore on the screen.');
     return;
   }
   let ok = false;
@@ -682,11 +693,43 @@ async function setupVR(): Promise<void> {
   }
   if (!ok) {
     vrBox.innerHTML = '<p><b>No VR headset detected.</b> Desktop exploring works here. On Meta Quest 3, open this page in the Quest Browser and an “Enter VR” button appears.</p>';
+    if (launchedAsApp) showLaunch('failed', 'VR isn’t available right now. Check that the headset is on and tracking, then try again.');
     return;
   }
   vrBox.innerHTML = '<button id="enterVR" class="primary">Enter VR</button>';
-  $('enterVR').addEventListener('click', () => enterVR().catch((e) => ex.say(`Couldn't start VR: ${(e as Error).message}`, 'warn')));
+  $('enterVR').addEventListener('click', () => startVR());
+  // Installed Meta Quest app: launch straight into VR. Meta's guidance: tapping the app icon counts
+  // as the user action that allows requestSession at load; in an ordinary browser tab this branch is
+  // skipped and the visitor presses Enter VR.
+  if (launchedAsApp) startVR();
 }
+
+
+
+/** Starts VR from a button or the app launch; failures leave the visitor with clear options. */
+function startVR(): void {
+  if (xrSession || entering) return;
+  if (launchedAsApp) showLaunch('starting');
+  enterVR().then(() => hideLaunch()).catch((e: Error) => {
+    const why = e?.name === 'SecurityError' || e?.name === 'NotAllowedError'
+      ? 'The headset needs a press to start VR.'
+      : e?.name === 'NotSupportedError' ? 'This browser can’t start immersive VR.' : `Something went wrong (${e?.message || 'unknown error'}).`;
+    console.warn('[Chelsea Explorer] VR did not start:', e);
+    if (launchedAsApp) showLaunch('failed', `${why} Press Enter VR to try again, or explore on the screen.`);
+    else ex.say(`Couldn't start VR: ${why}`, 'warn');
+  });
+}
+
+function showLaunch(state: 'starting' | 'failed' | 'ended', text?: string): void {
+  $('launch').hidden = false;
+  $('launchText').textContent = state === 'starting' ? 'Starting VR…' : state === 'ended' ? 'You’ve left VR. Your place, postcards and settings are kept.' : text ?? '';
+  $('launchVR').hidden = state === 'starting';
+  $('launchVR').textContent = state === 'ended' ? 'Return to VR' : 'Enter VR';
+  $('launchScreen').hidden = state === 'starting';
+}
+function hideLaunch(): void { $('launch').hidden = true; }
+$('launchVR').addEventListener('click', () => startVR());
+$('launchScreen').addEventListener('click', () => hideLaunch());
 setupVR();
 
 let refSpace: XRReferenceSpace | null = null;
@@ -705,16 +748,28 @@ const ctrls = new Map<XRInputSource, CtrlState>();
 let primary: XRInputSource | null = null;
 
 async function enterVR(): Promise<void> {
-  if (!navigator.xr) return;
-  const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
-  await gl.makeXRCompatible();
-  session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl, { antialias: true }), depthNear: 0.05, depthFar: 900 });
+  if (!navigator.xr) throw Object.assign(new Error('WebXR is not available'), { name: 'NotSupportedError' });
+  if (xrSession || entering) return;
+  entering = true;
+  let session: XRSession | null = null;
   try {
-    refSpace = await session.requestReferenceSpace('local-floor');
-    floorSpace = true;
-  } catch {
-    refSpace = await session.requestReferenceSpace('local');
-    floorSpace = false;
+    session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+    await gl.makeXRCompatible();
+    session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl, { antialias: true }), depthNear: 0.05, depthFar: 900 });
+    try {
+      refSpace = await session.requestReferenceSpace('local-floor');
+      floorSpace = true;
+    } catch {
+      refSpace = await session.requestReferenceSpace('local');
+      floorSpace = false;
+    }
+  } catch (e) {
+    // never leave a half-started session behind
+    refSpace = null;
+    if (session) session.end().catch(() => { /* already ended */ });
+    throw e;
+  } finally {
+    entering = false;
   }
   xrSession = session;
   scene.showPanel = !visit.state.uiHidden && !visit.paused;
@@ -727,7 +782,16 @@ async function enterVR(): Promise<void> {
   // pressing the trigger while paused resumes at once; its release (the select event) then does nothing
   session.addEventListener('selectstart', () => { if (visit.paused) { leavePause(); swallowSelect = true; } });
   session.addEventListener('squeezestart', () => { if (visit.paused) leavePause(); });
-  session.addEventListener('inputsourceschange', () => ctrls.clear());
+  // controllers switched off, put down or swapped for hands: forget them; reconnected ones are
+  // picked up again on the next frame
+  session.addEventListener('inputsourceschange', (ev) => {
+    for (const src of (ev as unknown as { removed: readonly XRInputSource[] }).removed) { ctrls.delete(src); if (primary === src) primary = null; }
+  });
+  // headset taken off or the system menu opened: pause sound and narration (VRC Functional.2)
+  session.addEventListener('visibilitychange', () => {
+    if (session.visibilityState === 'visible') { if (!document.hidden) sound.resume(); }
+    else { sound.suspend(); narrator.pause(); }
+  });
   syncPanel();
   session.requestAnimationFrame(xrFrame);
 }
@@ -745,6 +809,7 @@ function onXREnd(): void {
   lastTime = -1;
   ex.commit();
   requestAnimationFrame(desktopFrame);
+  if (launchedAsApp) showLaunch('ended');
 }
 
 function onSelect(ev: XRInputSourceEvent): void {
