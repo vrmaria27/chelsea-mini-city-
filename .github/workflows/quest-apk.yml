@@ -58,19 +58,19 @@ jobs:
       - name: Install Meta Bubblewrap CLI
         run: |
           npm install --global "@meta-quest/bubblewrap-cli@${BUBBLEWRAP_VERSION}"
-          bubblewrap --version || true
+          # point Bubblewrap at the runner's JDK and Android SDK first (no interactive downloads)
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
           echo "## Tools" >> "$GITHUB_STEP_SUMMARY"
           echo "- @meta-quest/bubblewrap-cli $(npm ls -g --depth=0 @meta-quest/bubblewrap-cli | grep -o 'bubblewrap-cli@[0-9.]*')" >> "$GITHUB_STEP_SUMMARY"
           echo "- $(java -version 2>&1 | head -1)" >> "$GITHUB_STEP_SUMMARY"
           echo "- node $(node --version)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Android SDK: $ANDROID_HOME; build-tools: $(ls $ANDROID_HOME/build-tools | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
-          # point Bubblewrap at the runner's JDK and Android SDK (no interactive downloads)
-          mkdir -p ~/.bubblewrap
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
           # record which Meta-specific project fields this CLI version understands
           root=$(npm root -g)
           echo "Meta-specific fields in @meta-quest/bubblewrap-core:"
-          grep -rhoE '(horizon|metaQuest|isMetaQuest|MetaQuest)[A-Za-z]*' "$root/@meta-quest" 2>/dev/null | sort | uniq -c | sort -rn | head -30
+          grep -rhoE '(horizonOS|horizonBilling|horizonPlatform|isMetaQuest)[A-Za-z]*' "$root/@meta-quest" 2>/dev/null | sort | uniq -c | sort -rn
+          echo "How 'update' uses webManifestUrl:"; grep -rn "webManifestUrl" "$root/@meta-quest/bubblewrap-cli/dist/lib/cmds/update.js" | head
 
       - name: Signing key
         id: key

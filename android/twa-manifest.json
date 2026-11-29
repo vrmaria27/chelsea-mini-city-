@@ -16,15 +16,19 @@
   "iconUrl": "https://raw.githubusercontent.com/vrmaria27/chelsea-mini-city-/quest-pwa/public/icons/icon-512.png",
   "maskableIconUrl": "https://raw.githubusercontent.com/vrmaria27/chelsea-mini-city-/quest-pwa/public/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
-  "signingKey": { "path": "./signing/chelsea-explorer.keystore", "alias": "chelsea" },
+  "signingKey": {
+    "path": "./signing/chelsea-explorer.keystore",
+    "alias": "chelsea"
+  },
   "appVersionName": "0.1.0",
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://vrmaria27.github.io/chelsea-mini-city-/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
-  "alphaDependencies": { "enabled": false },
+  "alphaDependencies": {
+    "enabled": false
+  },
   "enableSiteSettingsShortcut": false,
   "isChromeOSOnly": false,
   "isMetaQuest": true,
