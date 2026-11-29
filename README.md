@@ -18,6 +18,10 @@ A first visit starts at street level in Sloane Square with a short welcome: **Ex
 
 Shortcuts: **P** take a postcard, **C** postcards, **H** hide or show the interface. In VR, **A** takes a postcard and **X/Y** hides the panel. Details, sources, tests and the headset checklist are in [docs/visitor-route.md](docs/visitor-route.md).
 
+## Installed Meta Quest app (in preparation)
+
+Chelsea Explorer can be packaged as an immersive Meta Quest app: a WebXR PWA wrapped with Meta's Bubblewrap CLI. Launched from the headset's library, it goes straight into VR. A signed **test** APK is built by the *Quest package (APK)* workflow. Before it can be installed and launched, the web changes must be live and a Digital Asset Links file must be served at `https://vrmaria27.github.io/.well-known/assetlinks.json`. See [docs/quest-app.md](docs/quest-app.md) for the build, install and acceptance-test guide, and [docs/early-access-readiness.md](docs/early-access-readiness.md) for the Store.
+
 ## Golden hour and quiet viewpoints
 
 **Settings → Light** (in VR: the *Light & settings* tab) switches between **Daylight** and **Golden hour**, a warm, low late-afternoon sun with long shadows. You stay exactly where you are, and the choice is saved.

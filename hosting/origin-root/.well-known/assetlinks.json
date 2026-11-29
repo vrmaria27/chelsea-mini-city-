@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.vrmaria27.chelseaexplorer",
+      "sha256_cert_fingerprints": [
+        "B1:10:CC:AC:B9:CF:F9:1F:A1:E4:CF:3F:75:69:08:40:EB:60:01:48:0E:91:D1:11:15:1B:0C:B8:C2:CF:91:BF"
+      ]
+    }
+  }
+]
