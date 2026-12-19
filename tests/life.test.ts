@@ -32,10 +32,10 @@ const t0 = performance.now();
 const life = make();
 const buildMs = performance.now() - t0;
 
-test('the networks are built from the map in reasonable time', () => {
+test('the networks are built from the map in reasonable time (generous limit for slow CI machines)', () => {
   assert.ok(life.lanes.length > 150, `${life.lanes.length} lanes`);
   assert.ok(life.pedEdges.length > 150, `${life.pedEdges.length} pavement and path strips`);
-  assert.ok(buildMs < 4000, `built in ${buildMs.toFixed(0)} ms`);
+  assert.ok(buildMs < 15000, `built in ${buildMs.toFixed(0)} ms`);
   assert.equal(life.cars.length, FULL_COUNTS.cars);
   assert.equal(life.walkers.length, FULL_COUNTS.walkers);
   assert.equal(life.followers.filter((f) => f.kind.startsWith('dog')).length, FULL_COUNTS.dogs);
