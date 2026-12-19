@@ -27,6 +27,8 @@ export interface ExplorerPrefs {
   seated: boolean;
   /** Lighting preset: bright daylight or warm late-afternoon light (added later; older saves read as 'day'). */
   light: LightMode;
+  /** Moving cars, people and dogs in the streets (added later; older saves read as on). */
+  life: boolean;
 }
 
 export type LightMode = 'day' | 'golden';
@@ -35,7 +37,7 @@ export const SCALE_MIN = 0.6;
 export const SCALE_MAX = 1.8;
 
 export function defaultPrefs(reducedMotion = false): ExplorerPrefs {
-  return { version: PREFS_VERSION, viewpoint: null, miniature: { yaw: 0, scale: 1 }, labels: true, lowDetail: false, reducedMotion, snapTurnDeg: 30, seated: false, light: 'day' };
+  return { version: PREFS_VERSION, viewpoint: null, miniature: { yaw: 0, scale: 1 }, labels: true, lowDetail: false, reducedMotion, snapTurnDeg: 30, seated: false, light: 'day', life: true };
 }
 
 export interface LoadResult {
@@ -83,6 +85,7 @@ export function loadPrefs(store: KeyValueStore, validViewpoint: (x: number, z: n
     snapTurnDeg: o.snapTurnDeg === 45 ? 45 : 30,
     seated: bool(o.seated, d.seated),
     light: o.light === 'golden' ? 'golden' : 'day',
+    life: bool(o.life, d.life),
   };
   let status: LoadResult['status'] = 'ok';
   const v = o.viewpoint as Record<string, unknown> | null | undefined;
