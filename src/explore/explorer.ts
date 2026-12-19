@@ -264,7 +264,7 @@ export class Explorer {
 
   // ---- settings -----------------------------------------------------------------------------
 
-  setPref<K extends 'labels' | 'lowDetail' | 'reducedMotion' | 'seated'>(k: K, v: boolean): void {
+  setPref<K extends 'labels' | 'lowDetail' | 'reducedMotion' | 'seated' | 'life'>(k: K, v: boolean): void {
     this.prefs[k] = v;
     this.changed(true);
   }

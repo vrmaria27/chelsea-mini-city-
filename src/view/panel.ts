@@ -6,7 +6,7 @@ import { VIEWPOINTS } from '../visit/route';
 
 export type Action =
   | 'toStreet' | 'toMiniature' | 'rotL' | 'rotR' | 'scaleDown' | 'scaleUp' | 'resetView'
-  | 'turnL' | 'turnR' | 'returnFromEnd' | 'labels' | 'lowDetail' | 'reducedMotion' | 'snap' | 'seated' | 'about' | 'exitVR'
+  | 'turnL' | 'turnR' | 'returnFromEnd' | 'labels' | 'lowDetail' | 'life' | 'reducedMotion' | 'snap' | 'seated' | 'about' | 'exitVR'
   | `place:${string}`
   // visitor experience
   | 'welcomeFree' | 'welcomeDiscover' | 'welcomeClose' | 'welcome' | `tab:${PanelTab}`
@@ -53,6 +53,8 @@ export interface PanelState {
   mode: 'miniature' | 'street';
   labels: boolean;
   lowDetail: boolean;
+  /** Street life (cars, people, dogs) shown. */
+  life?: boolean;
   reducedMotion: boolean;
   snapTurnDeg: number;
   seated: boolean;
@@ -331,6 +333,7 @@ export class ExplorePanel {
     out.push({ action: 'welcome', label: 'Welcome screen', x: P, y: r3, w: bw, h: 64, small: true });
     out.push({ action: 'home', label: 'Return to Sloane Square', x: P + bw + 10, y: r3, w: bw * 2 + 10, h: 64, small: true });
     out.push({ action: 'exitVR', label: 'Exit VR', x: P, y: r4, w: bw, h: 56, small: true });
+    out.push({ action: 'life', label: `Street life ${s.life !== false ? 'on' : 'off'}`, x: P + bw + 10, y: r4, w: bw, h: 56, on: s.life !== false, small: true });
     this.texts.push(['Smooth walking: push the left thumbstick to walk; the right one turns. The hidden panel comes back with the X or Y button.', P + 8, r4 + 88, W - 80, 28, 2, `500 22px ${UI_FONT}`, C.soft]);
   }
 

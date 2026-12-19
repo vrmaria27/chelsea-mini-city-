@@ -209,14 +209,21 @@ void main() {
   outColor = vec4(mix(col, uTint.rgb, uTint.a), uAlpha);
 }`;
 
-// Instanced variant: per-instance position + yaw (vec4) and colour (vec3). Vertices whose
-// colour is pure white take the instance colour (clothing / car paint); others keep theirs.
+// Instanced variant (street life: cars, people, dogs). Per instance: position + yaw (vec4), colour (vec3)
+// and extra (vec2: walk phase, look index). Vertices whose colour is pure white take the instance colour
+// (clothing / car paint / fur); magenta takes a skin tone and cyan a hair colour, both picked by the look
+// index. Per vertex, aSwing = (amplitude, pivot height): limbs swing about the x axis through the pivot
+// by amplitude * sin(phase), so legs and arms walk without any per-frame geometry upload.
 const INST_VS = `#version 300 es
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec3 aNormal;
 layout(location=2) in vec3 aColor;
 layout(location=3) in vec4 iPosYaw;
 layout(location=4) in vec3 iColor;
+layout(location=5) in vec2 aSwing;
+layout(location=6) in vec2 iExtra;
+const vec3 SKIN[4] = vec3[4](vec3(0.96, 0.80, 0.69), vec3(0.86, 0.66, 0.51), vec3(0.66, 0.46, 0.32), vec3(0.42, 0.29, 0.20));
+const vec3 HAIR[6] = vec3[6](vec3(0.12, 0.10, 0.09), vec3(0.30, 0.20, 0.13), vec3(0.55, 0.40, 0.25), vec3(0.84, 0.72, 0.46), vec3(0.74, 0.74, 0.72), vec3(0.52, 0.24, 0.12));
 uniform mat4 uViewProj;
 uniform mat4 uModel;
 out vec3 vColor;
@@ -226,13 +233,22 @@ out vec3 vLin;
 flat out int vMat;
 ${SHADOW_VS}
 void main() {
+  // limb swing about the x axis through the pivot height
+  float a = aSwing.x * sin(iExtra.x);
+  float ca = cos(a), sa = sin(a);
+  float dy = aPos.y - aSwing.y;
+  vec3 q = vec3(aPos.x, aSwing.y + dy * ca - aPos.z * sa, dy * sa + aPos.z * ca);
+  vec3 m = vec3(aNormal.x, aNormal.y * ca - aNormal.z * sa, aNormal.y * sa + aNormal.z * ca);
   float c = cos(iPosYaw.w), s = sin(iPosYaw.w);
-  vec3 p = vec3(aPos.x * c + aPos.z * s, aPos.y, -aPos.x * s + aPos.z * c) + iPosYaw.xyz;
-  vec3 n = vec3(aNormal.x * c + aNormal.z * s, aNormal.y, -aNormal.x * s + aNormal.z * c);
+  vec3 p = vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c) + iPosYaw.xyz;
+  vec3 n = vec3(m.x * c + m.z * s, m.y, -m.x * s + m.z * c);
   float marker = step(0.995, min(aColor.r, min(aColor.g, aColor.b)));
+  float skin = step(0.995, aColor.r) * step(aColor.g, 0.005) * step(0.995, aColor.b);
+  float hair = step(aColor.r, 0.005) * step(0.995, aColor.g) * step(0.995, aColor.b);
+  int look = int(iExtra.y + 0.5);
   float k = length(n);
   vMat = int(k + 0.5) - 1;
-  vColor = mix(aColor, iColor, marker);
+  vColor = mix(mix(mix(aColor, iColor, marker), SKIN[look % 4], skin), HAIR[(look / 4) % 6], hair);
   vN = n / k;
   vPos = p;
   vLin = vColor * vColor;
@@ -409,6 +425,11 @@ export interface Mesh {
   mode: number;
   kind: 'lit' | 'tex' | 'nature';
 }
+
+/** Floats per vertex of an instanced base mesh: position, normal, colour, swing (amplitude, pivot height). */
+export const INST_STRIDE = 11;
+/** Floats per instance: x, y, z, yaw, r, g, b, walk phase, look index. */
+export const INSTANCE_FLOATS = 9;
 
 export interface InstancedMesh {
   vao: WebGLVertexArrayObject;
@@ -676,7 +697,10 @@ export class Renderer {
     this.blend(false);
   }
 
-  /** Base geometry ([pos3, normal3, color3]) drawn many times; instance data is [x, y, z, yaw, r, g, b]. */
+  /**
+   * Base geometry drawn many times. Vertices are [pos3, normal3, colour3, swing2] (INST_STRIDE floats);
+   * instances are [x, y, z, yaw, r, g, b, phase, look] (INSTANCE_FLOATS floats).
+   */
   instancedMesh(base: Float32Array, max: number): InstancedMesh {
     const gl = this.gl;
     const vao = gl.createVertexArray()!;
@@ -684,29 +708,30 @@ export class Renderer {
     const vb = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, vb);
     gl.bufferData(gl.ARRAY_BUFFER, base, gl.STATIC_DRAW);
-    [3, 3, 3].reduce((off, size, i) => {
+    const vs = INST_STRIDE * 4;
+    for (const [i, size, off] of [[0, 3, 0], [1, 3, 3], [2, 3, 6], [5, 2, 9]]) {
       gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, size, gl.FLOAT, false, 36, off * 4);
-      return off + size;
-    }, 0);
+      gl.vertexAttribPointer(i, size, gl.FLOAT, false, vs, off * 4);
+    }
     const ib = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, ib);
-    gl.bufferData(gl.ARRAY_BUFFER, max * 7 * 4, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(3);
-    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 28, 0);
-    gl.vertexAttribDivisor(3, 1);
-    gl.enableVertexAttribArray(4);
-    gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 28, 16);
-    gl.vertexAttribDivisor(4, 1);
+    gl.bufferData(gl.ARRAY_BUFFER, max * INSTANCE_FLOATS * 4, gl.DYNAMIC_DRAW);
+    const is = INSTANCE_FLOATS * 4;
+    for (const [i, size, off] of [[3, 4, 0], [4, 3, 4], [6, 2, 7]]) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, size, gl.FLOAT, false, is, off * 4);
+      gl.vertexAttribDivisor(i, 1);
+    }
     gl.bindVertexArray(null);
-    return { vao, count: base.length / 9, instanceBuffer: ib, instances: 0, max };
+    return { vao, count: base.length / INST_STRIDE, instanceBuffer: ib, instances: 0, max };
   }
 
   updateInstances(mesh: InstancedMesh, data: Float32Array, instances: number): void {
     const gl = this.gl;
     mesh.instances = Math.min(instances, mesh.max);
+    if (!mesh.instances) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.instanceBuffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, mesh.instances * 7);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, mesh.instances * INSTANCE_FLOATS);
   }
 
   drawInstanced(mesh: InstancedMesh, model: Mat4): void {

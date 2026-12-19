@@ -11,6 +11,9 @@ import { ExplorePanel } from './panel';
 import { bakeLighting, rebakeShadows, type BakeScene } from './bake';
 import { PRESETS, skyDome, type LightPreset } from './lighting';
 import type { LightMode } from '../explore/prefs';
+import type { InstancedMesh } from '../engine/renderer';
+import { MODEL_IDS, type ModelId, type StreetLife } from '../life/sim';
+import { carModels, dogModels, personModels } from '../life/models';
 
 /** Depth of the wooden plinth below street level (map metres) in the miniature. */
 const PLINTH_DEPTH = 16;
@@ -57,6 +60,11 @@ export class ExplorerScene {
   showMinorLabels = true;
   lowDetail = false;
   reducedMotion = false;
+  /** Street life (cars, people, dogs): drawn when set and switched on. */
+  life: StreetLife | null = null;
+  showLife = true;
+  private lifeMeshes = new Map<ModelId, InstancedMesh>();
+  private lifeTime = -1;
   /** VR only: draw the table and the floor disc under the miniature. */
   showFurniture = false;
   showPanel = false;
@@ -351,6 +359,7 @@ export class ExplorerScene {
       r.drawLit(this.skyMesh, this.tmp2, { unlit: true, doubleSided: true });
     }
     for (const d of this.decals) r.drawTex(d.mesh, this.modelM, d.tex);
+    if (this.life && this.showLife) this.drawLife(opts.time);
     if (this.nature) {
       const n = this.nature, time = opts.time % 3600, sway = this.reducedMotion ? 0 : 1;
       // Level of detail: leaf cards only when the trees are large enough on screen to matter.
@@ -410,6 +419,31 @@ export class ExplorerScene {
       compose(this.tmp, eye[0], eye[1], eye[2], 0, 1);
       r.drawLit(this.fadeMesh, this.tmp, { unlit: true, alpha: Math.min(1, opts.fade), doubleSided: true, overlay: true });
     }
+  }
+
+  /** Builds the instanced cars, people and dogs for a street-life simulation (once). */
+  setLife(life: StreetLife): void {
+    this.life = life;
+    const models: Record<ModelId, () => Float32Array> = {
+      taxi: carModels.taxi, sports: carModels.sports, hatch: carModels.hatch,
+      adult: personModels.adult, dress: personModels.dress, child: personModels.child, senior: personModels.senior,
+      dogLarge: dogModels.large, dogSmall: dogModels.small,
+    };
+    for (const id of MODEL_IDS) {
+      const g = life.groups.get(id)!;
+      this.lifeMeshes.set(id, this.r.instancedMesh(models[id](), g.data.length / 9));
+    }
+  }
+
+  /** Steps the simulation to this frame's time (once per frame, also with two eyes) and draws it. */
+  private drawLife(time: number): void {
+    const life = this.life!;
+    if (time !== this.lifeTime) {
+      life.step(time);
+      for (const [id, g] of life.groups) this.r.updateInstances(this.lifeMeshes.get(id)!, g.data, g.count);
+      this.lifeTime = time;
+    }
+    for (const m of this.lifeMeshes.values()) this.r.drawInstanced(m, this.modelM);
   }
 
   private capFb: { fb: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; w: number; h: number } | null = null;

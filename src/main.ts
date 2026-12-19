@@ -1,7 +1,8 @@
 // Chelsea Explorer entry point: wires the exploration state, the one 3D scene, desktop controls
 // and the WebXR session together. There is no simulation, timer or game loop beyond rendering.
 import { invert, lookAt, mat4, multiply, perspective, transformPoint, type Ray, type Vec3 } from './engine/math';
-import { OSM, osmMap } from './map/osmMap';
+import { OSM, osmMap, Y as ROAD_Y } from './map/osmMap';
+import { StreetLife, type LifeArea, type LifeRoad } from './life/sim';
 import { END_REASON, Explorer } from './explore/explorer';
 import { LANDMARKS, type Landmark, type Viewpoint } from './explore/landmarks';
 import { EYE_HEIGHT, NavField, SQUARE_GROUND, STREET_GROUND, type NavData } from './explore/nav';
@@ -39,6 +40,14 @@ const store = safeLocalStorage();
 const nav = new NavField(OSM as unknown as NavData);
 const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const ex = new Explorer(nav, store, prefersReducedMotion);
+// cars on the roads, people (some with a child or a dog) on the pavements and paths
+const life = new StreetLife((OSM as unknown as { roads: LifeRoad[] }).roads, nav, (cls) => (ROAD_Y as Record<string, number>)[cls] ?? ROAD_Y.street, {
+  plazas: [
+    ...(OSM as unknown as { areas: LifeArea[] }).areas.filter((a) => a.kind === 'plaza'),
+    { kind: 'plaza', name: 'Sloane Square', ring: (OSM as unknown as { square: { ring: number[] } }).square.ring },
+  ],
+});
+scene.setLife(life);
 if (ex.loadStatus !== 'ok' && ex.loadStatus !== 'none') console.info(`Explorer preferences reset (${ex.loadStatus}).`);
 
 // lighting preset saved from a previous visit (Daylight is what the scene starts with)
@@ -221,6 +230,7 @@ function doAction(a: Action | 'resetView' | 'discover' | 'openRoute'): void {
       break;
     case 'labels': ex.setPref('labels', !ex.prefs.labels); break;
     case 'lowDetail': ex.setPref('lowDetail', !ex.prefs.lowDetail); break;
+    case 'life': ex.setPref('life', !ex.prefs.life); break;
     case 'reducedMotion': ex.setPref('reducedMotion', !ex.prefs.reducedMotion); break;
     case 'snap': ex.setSnapTurn(ex.prefs.snapTurnDeg === 30 ? 45 : 30); break;
     case 'seated':
@@ -265,10 +275,13 @@ function renderHud(): void {
   };
   opt('optLabels', 'Labels', ex.prefs.labels);
   opt('optDetail', 'Low detail', ex.prefs.lowDetail);
+  opt('optLife', 'Street life', ex.prefs.life);
   opt('optMotion', 'Reduced motion', ex.prefs.reducedMotion);
   scene.showLabels = ex.prefs.labels;
   scene.lowDetail = ex.prefs.lowDetail;
   scene.reducedMotion = ex.prefs.reducedMotion;
+  scene.showLife = ex.prefs.life;
+  life.setDensity(ex.prefs.lowDetail ? 0.5 : 1);
 
   const n = ex.notice;
   const l = ex.selected;
@@ -642,7 +655,8 @@ function desktopFrame(time: number): void {
     visit.updatePosition(ex.street.x, ex.street.z);
     const e = streetEye();
     sound.setListener(e[0], e[1], e[2], ex.street.yaw);
-  } else sound.setListener(0, 600, 0, 0);
+    life.setVisitor({ x: ex.street.x, z: ex.street.z });
+  } else { sound.setListener(0, 600, 0, 0); life.setVisitor(null); }
   tickGuide(time);
   if (ex.mode === 'miniature') updateLabelVisibility(eye);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -918,7 +932,7 @@ function buildPanel(): void {
   }
   scene.panel.set({
     endReturn: ex.mode === 'street' && (ex.atEnd || n?.text === END_REASON) ? `Return to ${ex.returnPlace.name}` : null,
-    mode: ex.mode, labels: ex.prefs.labels, lowDetail: ex.prefs.lowDetail, reducedMotion: ex.prefs.reducedMotion,
+    mode: ex.mode, labels: ex.prefs.labels, lowDetail: ex.prefs.lowDetail, reducedMotion: ex.prefs.reducedMotion, life: ex.prefs.life,
     snapTurnDeg: ex.prefs.snapTurnDeg, seated: ex.prefs.seated, selectedId: l?.id ?? null, title, body, warn,
     visit: visitPanel(),
   }, panelImagesChanged);
@@ -985,6 +999,7 @@ function xrFrame(time: number, frame: XRFrame): void {
       }
     }
     visit.updatePosition(ex.street.x, ex.street.z);
+    life.setVisitor({ x: ex.street.x, z: ex.street.z });
     const hp = pose.transform.position;
     const em = scene.worldToMap([hp.x, hp.y, hp.z]);
     sound.setListener(em[0], em[1], em[2], h.yaw);
@@ -992,6 +1007,7 @@ function xrFrame(time: number, frame: XRFrame): void {
   } else {
     xrTurnPending = 0;
     sound.setListener(0, 600, 0, 0);
+    life.setVisitor(null);
     scene.mini.yaw = ex.prefs.miniature.yaw;
     scene.mini.scale = ex.prefs.miniature.scale;
     scene.setMiniature();
@@ -1515,4 +1531,4 @@ function handleButtons(src: XRInputSource, st: CtrlState): void {
 }
 
 // A tiny debug hook for automated desktop checks.
-(window as unknown as { __explorer: unknown }).__explorer = { ex, scene, nav, cam, doAction, selectPlace, goStreet, goMiniature, setPitch: (p: number) => (streetPitch = p), visit, photos, narrator, sound, buildPanel, setPanelTab: (t: PanelTab) => (panelTab = t) };
+(window as unknown as { __explorer: unknown }).__explorer = { ex, scene, nav, cam, doAction, selectPlace, goStreet, goMiniature, setPitch: (p: number) => (streetPitch = p), visit, photos, narrator, sound, life, buildPanel, setPanelTab: (t: PanelTab) => (panelTab = t) };

@@ -22,6 +22,10 @@ Shortcuts: **P** take a postcard, **C** postcards, **H** hide or show the interf
 
 Chelsea Explorer can be packaged as an immersive Meta Quest app: a WebXR PWA wrapped with Meta's Bubblewrap CLI. Launched from the headset's library, it goes straight into VR. A signed **test** APK is built by the *Quest package (APK)* workflow. Before it can be installed and launched, the web changes must be live and a Digital Asset Links file must be served at `https://vrmaria27.github.io/.well-known/assetlinks.json`. See [docs/quest-app.md](docs/quest-app.md) for the build, install and acceptance-test guide, and [docs/early-access-readiness.md](docs/early-access-readiness.md) for the Store.
 
+## Street life
+
+Traffic, pedestrians and their dogs move through the streets. The traffic includes London-style cabs, sports coupés and small retro hatchbacks, all original generic designs without brand logos. Cars drive on the left and stop for people. The crowds are busiest around Sloane Square, Duke of York Square and King's Road. Turn it off with **Settings → Street life** (in VR: the *Light & settings* tab). See [docs/street-life.md](docs/street-life.md).
+
 ## Golden hour and quiet viewpoints
 
 **Settings → Light** (in VR: the *Light & settings* tab) switches between **Daylight** and **Golden hour**, a warm, low late-afternoon sun with long shadows. You stay exactly where you are, and the choice is saved.
@@ -338,6 +342,7 @@ public/             index.html (HUD markup and styles)
 
 - Not yet tested on a Quest 3 headset (controllers, hand panel, teleport comfort and performance are unverified).
 - Street level is limited to Sloane Square, Duke of York Square, King's Road as far as Markham Square, Sloane Street (to Cadogan Gardens) and Lower Sloane Street. Elsewhere the model is for viewing as a miniature.
+- Street life is simple: no traffic lights, crossings, parking or leashes, and cars can briefly overlap at junctions.
 - Most buildings away from the square are approximate masses with flat roofs. The full list, ordered by impact on realism, is in [docs/explorer.md](docs/explorer.md#remaining-visual-approximations-largest-impact-on-realism-first).
 - Road widths are class estimates, so some pavements are narrower than real.
 - Hand tracking without controllers isn't specifically supported.
