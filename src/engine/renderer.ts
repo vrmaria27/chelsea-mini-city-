@@ -124,6 +124,7 @@ uniform highp vec4 uPJ;          // Peter Jones glazing: storey base, storey hei
 out vec4 outColor;
 ${LIGHT}
 float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float gnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + 1.0), f.x), f.y); }
 void main() {
   if (uUnlit > 0.5) { outColor = vec4(mix(vColor, uTint.rgb, uTint.a), uAlpha); return; }
   vec3 n = normalize(vN);
@@ -152,6 +153,16 @@ void main() {
     vec2 nn = (s.rg * 2.0 - 1.0) * nstr;
     n = normalize(n + T * nn.x - B * nn.y);
     rough = mix(rough, 0.55 + 0.45 * s.b, 0.6);
+  }
+  if (m == 15 && uShade > 0.5 && uQuality > 0.5) {
+    // grass: broad mowing patchiness, finer clumps and blade speckle, faded out where it would shimmer
+    vec2 p = vPos.xz;
+    float fw = length(fwidth(p));
+    float big = gnoise(p * 0.11), mid = gnoise(p * 0.7 + 17.0), fine = gnoise(p * 7.0 + 3.0) * 0.6 + gnoise(p * 23.0) * 0.4 - 0.5;
+    float kf = 1.0 - smoothstep(0.02, 0.09, fw), km = 1.0 - smoothstep(0.4, 1.6, fw);
+    alb *= 0.9 + 0.2 * big + 0.12 * (mid - 0.5) * km + 0.16 * fine * kf;
+    alb = mix(alb, alb * vec3(1.12, 1.02, 0.78), smoothstep(0.72, 0.95, big) * 0.45);
+    rough = 0.95;
   }
   if (m == 8) { rough = 0.38; f0 = 0.05; }
   if (m == 9) { rough = 0.42; metal = 0.85; }
@@ -191,7 +202,7 @@ void main() {
     col += SUN * pow(max(dot(n, h), 0.0), 380.0) * 0.9 * sh;
   } else if (m == 12) {
     col = alb * 1.15;
-  } else if (m < 8) {
+  } else if (m < 8 || m == 15) {
     // rough surfaces: diffuse only (their specular is negligible; saves the per-pixel cost)
     col = alb * (ambient(n) * ao + SUN * ndl * sh);
   } else {

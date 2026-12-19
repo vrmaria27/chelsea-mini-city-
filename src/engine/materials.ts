@@ -35,6 +35,8 @@ export const MAT = {
   ENAMEL: 13,
   /** Shopfront plate glass at street level (more reflective, lit display behind). */
   SHOPGLASS: 14,
+  /** Mown grass: procedural blade speckle, patchiness and faint dry patches (no texture). */
+  GRASS: 15,
 } as const;
 
 const byColour = new WeakMap<RGB, number>();
