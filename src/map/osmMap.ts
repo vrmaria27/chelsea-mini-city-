@@ -12,6 +12,7 @@ import { M as KR_M, KR_PAVE as CORRIDOR_PAVE } from './landmarks/kingsRoad';
 import { DOY_PLAZA_IDS, addDoyNature, buildDukeOfYorkSquare, type DoyData } from './landmarks/dukeOfYorkSquare';
 import { buildKrFurniture, buildKrStreet, krNearest, useCorridorLine, useKingsRoadLine, withCorridorLine, type KrData } from './landmarks/kingsRoad';
 import { addKrNature } from './landmarks/kingsRoadNature';
+import { BC_AREAS, BC_BUILDINGS, addBurtonCourtNature, buildBurtonCourt, type BcContext } from './landmarks/burtonCourt';
 
 export interface OsmRoad { id: number; name: string | null; hw: string; cls: 'main' | 'street' | 'service' | 'pedestrian' | 'path'; w: number; pts: number[]; sidewalk?: boolean; /** Per-vertex widths (King's Road, fitted between the building lines). */ wv?: number[] }
 export interface OsmArea { id: string; kind: 'green' | 'plaza' | 'carriageway' | 'parking'; surface?: 'gravel'; name: string | null; ring: number[]; tris: number[] }
@@ -51,7 +52,7 @@ const ROAD_COL: Record<OsmRoad['cls'], RGB> = {
   main: hex('#858991'), street: hex('#979ba2'), service: hex('#b2aea5'), pedestrian: hex('#e6d9bd'), path: hex('#d6c7a6'),
 };
 const GRAVEL = hex('#c9b99a');
-const AREA_COL: Record<OsmArea['kind'], RGB> = { green: hex('#a3c283'), plaza: hex('#ece2cf'), carriageway: hex('#979ba2'), parking: hex('#c6c1b6') };
+const AREA_COL: Record<OsmArea['kind'], RGB> = { green: hex('#93b46f'), plaza: hex('#ece2cf'), carriageway: hex('#979ba2'), parking: hex('#c6c1b6') };
 const BRICKS = ['#a9563f', '#b5664a', '#9b4c3a', '#b9775a', '#94604a'].map(hex);
 const CREAMS = ['#f0e7d4', '#e9ddc5', '#f4ecdc', '#e6dccb'].map(hex);
 const PASTELS = ['#ebcdc4', '#cfdccf', '#ecdcac', '#d3dce6'].map(hex);
@@ -209,7 +210,17 @@ function northArrow(b: MeshBuilder, x: number, z: number, y: number): void {
 let squareSigns: SignQuad[] = [];
 let lodDetail = new MeshBuilder(), lodSimple = new MeshBuilder();
 /** Green areas that get no decorative scatter trees (the Duke of York's HQ playing field is open grass). */
-const NO_SCATTER = new Set(['w1368124984']);
+const NO_SCATTER = new Set(['w1368124984', ...BC_AREAS]);
+/** Inputs for the Burton Court model (built once, shared by the ground and the trees). */
+let bcCtxCache: BcContext | null = null;
+export function burtonCourtContext(): BcContext {
+  if (bcCtxCache) return bcCtxCache;
+  const cors = allCorridors();
+  const streetTrees = cors.flatMap((c) => (c.trees ?? []).map((t) => [t.x, t.z] as [number, number]));
+  const paved = (x: number, z: number) => cors.some((c) => { const q = corNear(c, x, z); return q.s >= c.sStart - 2 && q.s <= c.sEnd + 2 && q.d < c.roadW / 2 + (c.paveW ?? 4) + 0.5; });
+  bcCtxCache = { areas: OSM.areas, roads: OSM.roads, buildings: OSM.buildings, half: HALF, y: { green: Y.green, street: Y.street, main: Y.main }, streetTrees, paved };
+  return bcCtxCache;
+}
 /** Triangle counts of the King's Road street layers (for checks and docs). */
 export let krStats: Record<string, number> = {};
 /** True beyond the end of the King's Road reconstruction (near the road, west of the Markham Square junction). */
@@ -244,7 +255,7 @@ function buildStatic(): MeshBuilder {
   const H = HALF;
   // Pavement-coloured ground (the plinth below it is drawn separately)
   b.box(-H, -1.5, -H, H, Y.ground, H, P.pavement);
-  for (const a of OSM.areas) flatTris(b, a.tris, Y[a.kind], a.surface === 'gravel' ? GRAVEL : AREA_COL[a.kind]);
+  for (const a of OSM.areas) if (!BC_AREAS.has(a.id)) flatTris(b, a.tris, Y[a.kind], a.surface === 'gravel' ? GRAVEL : AREA_COL[a.kind]);
   // Roads: wider classes on top
   const order: OsmRoad['cls'][] = ['path', 'pedestrian', 'service', 'street', 'main'];
   for (const cls of order) for (const r of OSM.roads) if (r.cls === cls) ribbon(b, r.pts, r.w, Y[cls], ROAD_COL[cls], r.wv);
@@ -260,6 +271,7 @@ function buildStatic(): MeshBuilder {
   const near = OSM.buildings.filter((bl) => { const [x, z] = centre(bl); return Math.hypot(x - cx, z - cz) < DETAIL_RADIUS + 60 || cors.some((c) => corNear(c, x, z).d < 100); });
   const isParty = (x: number, z: number) => near.some((o) => pointInRing(x, z, o.rings[0]));
   for (const bl of OSM.buildings) {
+    if (BC_BUILDINGS.has(bl.id)) continue; // modelled with Burton Court
     const [x, z] = centre(bl);
     // window rows near Sloane Square and in the background of the King's Road corridor (side-street returns)
     const nearKr = cors.some((c) => { const q = corNear(c, x, z); return q.d < 60 && q.s >= c.sStart && q.s <= c.sEnd; });
@@ -268,6 +280,7 @@ function buildStatic(): MeshBuilder {
     extrude(b, bl, !!bl.custom, (!!sq && Math.hypot(x - cx, z - cz) < DETAIL_RADIUS) || nearKr, isParty, beyond);
   }
   for (const lm of OSM.landmarkModels) if (lm.model === 'peter-jones') buildPeterJones(b, lm);
+  buildBurtonCourt(b, burtonCourtContext());
   if (OSM.square) buildSloaneSquare(b, OSM.square);
   // Sloane Square perimeter: individual reconstructions replace the generic extrusions of their footprints
   // corridor models are built separately at two levels of detail (buildLod)
@@ -380,7 +393,7 @@ export const osmMap: SceneMap = {
   notes:
     `Streets, public spaces, building footprints and landmark positions come from OpenStreetMap (retrieved ${OSM.meta.retrieved.slice(0, 10)}). ` +
     'Road widths without a width tag, building heights without height/levels tags, façade colours and trees outside Sloane Square are stylised estimates.',
-  nature: OSM.square ? () => buildSquareNature(OSM.square!, (n) => (OSM.doy ? addDoyNature(OSM.doy, doyPlaza(), n) : 0) + allCorridors().reduce((m, c) => m + withCorridorLine(c.id, () => addKrNature(c, n)), 0)) : undefined,
+  nature: OSM.square ? () => buildSquareNature(OSM.square!, (n) => (OSM.doy ? addDoyNature(OSM.doy, doyPlaza(), n) : 0) + allCorridors().reduce((m, c) => m + withCorridorLine(c.id, () => addKrNature(c, n)), 0) + addBurtonCourtNature(burtonCourtContext(), n)) : undefined,
   decals: () => {
     const out = OSM.landmarkModels.filter((m) => m.model === 'peter-jones').flatMap((m) => peterJonesDecals(m));
     const sq = squareSignDecal(squareSigns);
