@@ -164,6 +164,16 @@ void main() {
     alb = mix(alb, alb * vec3(1.12, 1.02, 0.78), smoothstep(0.72, 0.95, big) * 0.45);
     rough = 0.95;
   }
+  if (m == 16 && uShade > 0.5 && uQuality > 0.5) {
+    // gravel: fine stones, scattered darker pebbles and a broad tonal drift, faded out where it would shimmer
+    vec2 p = vPos.xz;
+    float fw = length(fwidth(p));
+    float kf = 1.0 - smoothstep(0.015, 0.07, fw), km = 1.0 - smoothstep(0.3, 1.2, fw);
+    float st = gnoise(p * 19.0) * 0.6 + gnoise(p * 43.0 + 7.0) * 0.4;
+    float peb = smoothstep(0.66, 0.82, gnoise(p * 8.0 + 5.0));
+    alb *= 0.93 + 0.12 * gnoise(p * 0.25) + 0.08 * (gnoise(p * 2.1) - 0.5) * km + kf * (0.36 * (st - 0.5) - 0.16 * peb);
+    rough = 0.95;
+  }
   if (m == 8) { rough = 0.38; f0 = 0.05; }
   if (m == 9) { rough = 0.42; metal = 0.85; }
   if (m == 13) { rough = 0.25; f0 = 0.05; }
@@ -202,7 +212,7 @@ void main() {
     col += SUN * pow(max(dot(n, h), 0.0), 380.0) * 0.9 * sh;
   } else if (m == 12) {
     col = alb * 1.15;
-  } else if (m < 8 || m == 15) {
+  } else if (m < 8 || m == 15 || m == 16) {
     // rough surfaces: diffuse only (their specular is negligible; saves the per-pixel cost)
     col = alb * (ambient(n) * ao + SUN * ndl * sh);
   } else {

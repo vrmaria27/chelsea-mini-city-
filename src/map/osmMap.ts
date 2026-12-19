@@ -12,6 +12,8 @@ import { M as KR_M, KR_PAVE as CORRIDOR_PAVE } from './landmarks/kingsRoad';
 import { DOY_PLAZA_IDS, addDoyNature, buildDukeOfYorkSquare, type DoyData } from './landmarks/dukeOfYorkSquare';
 import { buildKrFurniture, buildKrStreet, krNearest, useCorridorLine, useKingsRoadLine, withCorridorLine, type KrData } from './landmarks/kingsRoad';
 import { addKrNature } from './landmarks/kingsRoadNature';
+import { buildRoyalAvenue, addRoyalAvenueNature } from './landmarks/royalAvenue';
+import { AVENUE_ID, AVENUE_PATH_ID, avenueLayout, inAvenue } from './landmarks/royalAvenueLayout';
 import { BC_AREAS, BC_BUILDINGS, addBurtonCourtNature, buildBurtonCourt, type BcContext } from './landmarks/burtonCourt';
 
 export interface OsmRoad { id: number; name: string | null; hw: string; cls: 'main' | 'street' | 'service' | 'pedestrian' | 'path'; w: number; pts: number[]; sidewalk?: boolean; /** Per-vertex widths (King's Road, fitted between the building lines). */ wv?: number[] }
@@ -51,7 +53,7 @@ export const Y = { ground: 0, parking: 0.1, carriageway: 0.12, green: 0.15, plaz
 const ROAD_COL: Record<OsmRoad['cls'], RGB> = {
   main: hex('#858991'), street: hex('#979ba2'), service: hex('#b2aea5'), pedestrian: hex('#e6d9bd'), path: hex('#d6c7a6'),
 };
-const GRAVEL = hex('#c9b99a');
+const GRAVEL = hex('#b3a07e');
 const AREA_COL: Record<OsmArea['kind'], RGB> = { green: hex('#93b46f'), plaza: hex('#ece2cf'), carriageway: hex('#979ba2'), parking: hex('#c6c1b6') };
 const BRICKS = ['#a9563f', '#b5664a', '#9b4c3a', '#b9775a', '#94604a'].map(hex);
 const CREAMS = ['#f0e7d4', '#e9ddc5', '#f4ecdc', '#e6dccb'].map(hex);
@@ -213,6 +215,7 @@ let lodDetail = new MeshBuilder(), lodSimple = new MeshBuilder();
 const NO_SCATTER = new Set(['w1368124984', ...BC_AREAS]);
 /** Inputs for the Burton Court model (built once, shared by the ground and the trees). */
 let bcCtxCache: BcContext | null = null;
+const addAvenueNature = (n: Parameters<typeof addRoyalAvenueNature>[1]) => { const a = OSM.areas.find((x) => x.id === AVENUE_ID); return a ? addRoyalAvenueNature(a.ring, n) : 0; };
 export function burtonCourtContext(): BcContext {
   if (bcCtxCache) return bcCtxCache;
   const cors = allCorridors();
@@ -258,7 +261,7 @@ function buildStatic(): MeshBuilder {
   for (const a of OSM.areas) if (!BC_AREAS.has(a.id)) flatTris(b, a.tris, Y[a.kind], a.surface === 'gravel' ? GRAVEL : AREA_COL[a.kind]);
   // Roads: wider classes on top
   const order: OsmRoad['cls'][] = ['path', 'pedestrian', 'service', 'street', 'main'];
-  for (const cls of order) for (const r of OSM.roads) if (r.cls === cls) ribbon(b, r.pts, r.w, Y[cls], ROAD_COL[cls], r.wv);
+  for (const cls of order) for (const r of OSM.roads) if (r.cls === cls && r.id !== AVENUE_PATH_ID) ribbon(b, r.pts, r.w, Y[cls], ROAD_COL[cls], r.wv);
   // Buildings. Landmarks with a custom model replace their generic extrusion (no duplicate façades).
   // Every other footprint, including the former game sites, is an extruded mass at its OSM height.
   const sq = OSM.square;
@@ -281,6 +284,8 @@ function buildStatic(): MeshBuilder {
   }
   for (const lm of OSM.landmarkModels) if (lm.model === 'peter-jones') buildPeterJones(b, lm);
   buildBurtonCourt(b, burtonCourtContext());
+  const avenue = OSM.areas.find((a) => a.id === AVENUE_ID);
+  if (avenue) buildRoyalAvenue(b, avenue.ring);
   if (OSM.square) buildSloaneSquare(b, OSM.square);
   // Sloane Square perimeter: individual reconstructions replace the generic extrusions of their footprints
   // corridor models are built separately at two levels of detail (buildLod)
@@ -316,10 +321,13 @@ function buildStatic(): MeshBuilder {
     const inB = (x: number, z: number) => (grid.get(`${Math.floor(x / G)},${Math.floor(z / G)}`) ?? []).some((bl) => pointInRing(x, z, bl.rings[0]));
     krStats = {};
     const done: (KrData & { id: string })[] = [];
+    // Royal Avenue's gravel walk is laid by its own model: no street pavement over it
+    const avRing = OSM.areas.find((x) => x.id === AVENUE_ID)?.ring;
+    const avLayout = avRing ? avenueLayout(avRing) : null;
     for (const c of cors) {
       // a later street leaves alone the pavements already laid by earlier ones (junctions)
       const prev = done.map((p) => { const xs = p.line.filter((_, i) => i % 2 === 0), zs = p.line.filter((_, i) => i % 2 === 1), m = p.roadW / 2 + (p.paveW ?? 11) + 1; return { p, x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, z0: Math.min(...zs) - m, z1: Math.max(...zs) + m }; });
-      const avoid = (x: number, z: number) => prev.some(({ p, x0, x1, z0, z1 }) => { if (x < x0 || x > x1 || z < z0 || z > z1) return false; const q = corNear(p, x, z); return q.s >= p.sStart - 2 && q.s <= p.sEnd + 2 && q.d < (p.roadW / 2) + (p.paveW ?? 11) + 0.5; });
+      const avoid = (x: number, z: number) => (!!avLayout && inAvenue(avLayout, x, z)) || prev.some(({ p, x0, x1, z0, z1 }) => { if (x < x0 || x > x1 || z < z0 || z > z1) return false; const q = corNear(p, x, z); return q.s >= p.sStart - 2 && q.s <= p.sEnd + 2 && q.d < (p.roadW / 2) + (p.paveW ?? 11) + 0.5; });
       const st = buildKrStreet(b, c, OSM.roads, inB, avoid);
       done.push(c);
       const fu = withCorridorLine(c.id, () => buildKrFurniture(b, c, squareSigns));
@@ -393,7 +401,7 @@ export const osmMap: SceneMap = {
   notes:
     `Streets, public spaces, building footprints and landmark positions come from OpenStreetMap (retrieved ${OSM.meta.retrieved.slice(0, 10)}). ` +
     'Road widths without a width tag, building heights without height/levels tags, façade colours and trees outside Sloane Square are stylised estimates.',
-  nature: OSM.square ? () => buildSquareNature(OSM.square!, (n) => (OSM.doy ? addDoyNature(OSM.doy, doyPlaza(), n) : 0) + allCorridors().reduce((m, c) => m + withCorridorLine(c.id, () => addKrNature(c, n)), 0) + addBurtonCourtNature(burtonCourtContext(), n)) : undefined,
+  nature: OSM.square ? () => buildSquareNature(OSM.square!, (n) => (OSM.doy ? addDoyNature(OSM.doy, doyPlaza(), n) : 0) + allCorridors().reduce((m, c) => m + withCorridorLine(c.id, () => addKrNature(c, n)), 0) + addBurtonCourtNature(burtonCourtContext(), n) + addAvenueNature(n)) : undefined,
   decals: () => {
     const out = OSM.landmarkModels.filter((m) => m.model === 'peter-jones').flatMap((m) => peterJonesDecals(m));
     const sq = squareSignDecal(squareSigns);

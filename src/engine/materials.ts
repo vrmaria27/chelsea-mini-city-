@@ -37,6 +37,8 @@ export const MAT = {
   SHOPGLASS: 14,
   /** Mown grass: procedural blade speckle, patchiness and faint dry patches (no texture). */
   GRASS: 15,
+  /** Bound gravel: fine stones and pebbles, slight tonal variation (no texture). */
+  GRAVEL: 16,
 } as const;
 
 const byColour = new WeakMap<RGB, number>();

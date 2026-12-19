@@ -111,6 +111,7 @@ export const PROFILES: Record<string, { L?: Profile; R?: Profile; both?: Profile
   'sd-sloane-ct-e': { both: mansion('C:201 (Sloane Court): red-brick mansion blocks with white bays and gables') },
   'sd-sloane-ct-w': { both: mansion('C:201 (Sloane Court): red-brick mansion blocks with white bays and gables') },
   'sd-royal-ave': { both: georgian('C:044, C:122, C:124, C:154, C:362 (Royal Avenue): four-storey stock-brick terraces over white stucco ground floors with arched doorcases, first-floor balconettes and area railings, facing the gravel avenue', { ground: 3.5 }) },
+  'sd-royal-ave-w': { both: georgian('C:044, C:122, C:124, C:154, C:362 (Royal Avenue, west side): four-storey stock-brick terraces over white stucco ground floors with arched doorcases, first-floor balconettes and area railings, facing the gravel avenue', { ground: 3.5 }) },
   'sd-doy-lane': { both: {
     wall: 'stock', base: 'stock', ground: 4.2, upper: 3.4, shopAlways: true, win: [{ surround: 'stone', bars: 1, h: 0.62, head: 'round' }],
     plain: RAIL, shop: { kind: 'glass', fascia: 'paintBlack', pilaster: 'stock' }, top: { kind: 'parapet', h: 0.6, col: 'portland' },

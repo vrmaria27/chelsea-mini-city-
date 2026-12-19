@@ -22,6 +22,10 @@ Shortcuts: **P** take a postcard, **C** postcards, **H** hide or show the interf
 
 Chelsea Explorer can be packaged as an immersive Meta Quest app: a WebXR PWA wrapped with Meta's Bubblewrap CLI. Launched from the headset's library, it goes straight into VR. A signed **test** APK is built by the *Quest package (APK)* workflow. Before it can be installed and launched, the web changes must be live and a Digital Asset Links file must be served at `https://vrmaria27.github.io/.well-known/assetlinks.json`. See [docs/quest-app.md](docs/quest-app.md) for the build, install and acceptance-test guide, and [docs/early-access-readiness.md](docs/early-access-readiness.md) for the Store.
 
+## Royal Avenue
+
+The gravel walk from King's Road to Burton Court is lined with two rows of limes. Low white-painted iron railings enclose it, with benches between the trees, and you can walk it from either end. The terraces on both sides now have Georgian façades. See [docs/royal-avenue.md](docs/royal-avenue.md).
+
 ## Burton Court
 
 The Royal Hospital's playing field has mown stripes, a cricket square with creases and a sight screen, and three tennis courts with nets. Mature plane trees stand around the edge, inside listed-style iron railings, with a gate between the Royal Avenue lodges and a white cricket pavilion. All lawns now use a procedural grass surface. You see it from Franklins Row and Royal Avenue at street level, and in the miniature. See [docs/burton-court.md](docs/burton-court.md).

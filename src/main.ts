@@ -1,5 +1,6 @@
 // Chelsea Explorer entry point: wires the exploration state, the one 3D scene, desktop controls
 // and the WebXR session together. There is no simulation, timer or game loop beyond rendering.
+import { AVENUE_ID } from './map/landmarks/royalAvenueLayout';
 import { invert, lookAt, mat4, multiply, perspective, transformPoint, type Ray, type Vec3 } from './engine/math';
 import { OSM, osmMap, Y as ROAD_Y } from './map/osmMap';
 import { StreetLife, type LifeArea, type LifeRoad } from './life/sim';
@@ -43,7 +44,8 @@ const ex = new Explorer(nav, store, prefersReducedMotion);
 // cars on the roads, people (some with a child or a dog) on the pavements and paths
 const life = new StreetLife((OSM as unknown as { roads: LifeRoad[] }).roads, nav, (cls) => (ROAD_Y as Record<string, number>)[cls] ?? ROAD_Y.street, {
   plazas: [
-    ...(OSM as unknown as { areas: LifeArea[] }).areas.filter((a) => a.kind === 'plaza'),
+    // (Royal Avenue's gravel is railed: people walk its central path, entering at the ends)
+    ...(OSM as unknown as { areas: (LifeArea & { id: string })[] }).areas.filter((a) => a.kind === 'plaza' && a.id !== AVENUE_ID),
     { kind: 'plaza', name: 'Sloane Square', ring: (OSM as unknown as { square: { ring: number[] } }).square.ring },
   ],
 });

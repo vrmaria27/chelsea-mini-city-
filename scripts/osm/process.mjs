@@ -252,6 +252,8 @@ const SIDE_STREETS = [
   { id: 'franklins', name: 'Franklins Row', from: [34, 163.3] },
   { id: 'turks', name: 'Turks Row', from: [207.8, 110.1] },
   { id: 'royal-ave', name: 'Royal Avenue', from: [-154.8, 134.1] },
+  // the avenue's west carriageway: its own frontage (the terraces across the gravel) and pavements
+  { id: 'royal-ave-w', name: 'Royal Avenue', from: [-173.9, 153.8], skip: [5319300, 5319278] },
   { id: 'walpole', name: 'Walpole Street', from: [-137.4, 82.6] },
   { id: 'doy-lane', name: 'Duke of York Square', from: [124.4, -85.5], hw: /^pedestrian$/, pedestrian: true },
   { id: 'holbein', name: 'Holbein Place', from: [225.8, -139.6], hw: /^(residential|unclassified|tertiary)$/ },
@@ -277,7 +279,7 @@ const SIDE_STREETS = [
   { id: 'smith-tce', name: 'Smith Terrace', from: [-182.4, 305.1], shared: true },
 ];
 const sideCorridors = SIDE_STREETS.map((d) => {
-  const line = chainLine(ways, P, d.name, d.from, () => true, [], d.hw ?? /^(residential|unclassified|tertiary|living_street)$/);
+  const line = chainLine(ways, P, d.name, d.from, () => true, d.skip ?? [], d.hw ?? /^(residential|unclassified|tertiary|living_street)$/);
   const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
   // stop 4 m inside the map edge where the street leaves the map
   const k = line.findIndex((q) => Math.abs(q[0]) > HALF - 4 || Math.abs(q[1]) > HALF - 4);
