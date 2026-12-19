@@ -35,3 +35,5 @@ tag(MAT.BRICK, '#a9563f', '#b5664a', '#9b4c3a', '#b9775a', '#94604a');
 tag(MAT.STUCCO, '#f0e7d4', '#e9ddc5', '#f4ecdc', '#e6dccb');
 // Lawns and greens (Burton Court tags its own stripe colours)
 tag(MAT.GRASS, '#93b46f');
+// Gravel walks (Royal Avenue)
+tag(MAT.GRAVEL, '#b3a07e');

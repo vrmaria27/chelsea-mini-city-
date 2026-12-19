@@ -8,6 +8,8 @@
 // garden, or within 1.3 m of a façade (bays, columns and shopfronts project beyond the footprint).
 // Courtyards and back gardens inside blocks are excluded because they are not pavement.
 
+import { AVENUE_GROUND, AVENUE_ID, avenueLayout, avenueObstacle, inAvenue, type AvenueLayout } from '../map/landmarks/royalAvenueLayout';
+
 export interface NavRoad { cls: 'main' | 'street' | 'service' | 'pedestrian' | 'path'; w: number; pts: number[]; name?: string | null; wv?: number[] }
 export interface NavArea { id?: string; kind: 'green' | 'plaza' | 'carriageway' | 'parking'; ring: number[] }
 export interface NavBuilding { id: string; h: number; rings: number[][]; custom?: string }
@@ -158,6 +160,8 @@ export class NavField {
   private doyGates: { x: number; z: number }[] = [];
   readonly doyBounds: { minX: number; maxX: number; minZ: number; maxZ: number } | null = null;
   private obstacles: { x: number; z: number; r: number; kind: NavClass }[] = [];
+  /** Royal Avenue's railed gravel walk (public, entered at its ends). */
+  private avenue: AvenueLayout | null = null;
   /** Street corridors rebuilt building by building: King's Road first, then Sloane Street and Lower Sloane Street. */
   readonly corridors: CorridorNav[] = [];
   private get kr(): CorridorNav | null { return this.corridors[0]?.id === 'kr' ? this.corridors[0] : null; }
@@ -195,6 +199,8 @@ export class NavField {
       const p = bounds(a.ring);
       if (near(p)) this.areas.add({ ...p, kind: a.kind }, p.minX, p.maxX, p.minZ, p.maxZ);
     }
+    const av = data.areas.find((a) => a.id === AVENUE_ID);
+    if (av) this.avenue = avenueLayout(av.ring);
     const sq = data.square;
     this.basin = sq.fountain.basin;
     for (const t of sq.trees) this.obstacles.push({ x: t.x, z: t.z, r: TRUNK_R, kind: 'tree' });
@@ -309,7 +315,7 @@ export class NavField {
   }
 
   inZone(x: number, z: number): boolean {
-    return pointInRing(x, z, this.square.ring) || ringDist(x, z, this.square.ring) <= ZONE_M || this.inDoyZone(x, z) || this.inKrZone(x, z);
+    return pointInRing(x, z, this.square.ring) || ringDist(x, z, this.square.ring) <= ZONE_M || this.inDoyZone(x, z) || this.inKrZone(x, z) || (!!this.avenue && inAvenue(this.avenue, x, z));
   }
 
   inSquare(x: number, z: number): boolean {
@@ -342,6 +348,7 @@ export class NavField {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return 'outside';
     if (!this.inZone(x, z)) return this.pastKrEnd(x, z) ? 'end' : 'outside';
     if (this.buildingAt(x, z) || this.nearFacade(x, z)) return 'building';
+    if (this.avenue && inAvenue(this.avenue, x, z)) return avenueObstacle(this.avenue, x, z) ?? 'ok';
     const cor = this.corridorAt(x, z);
     const inKr = cor !== null && !this.inSquare(x, z) && !(this.doyRings.length && this.inDoy(x, z));
     if (inKr) {
@@ -396,6 +403,7 @@ export class NavField {
   /** Map height of the walking surface at a walkable point. */
   groundY(x: number, z: number): number {
     if (this.inSquare(x, z)) return SQUARE_GROUND;
+    if (this.avenue && inAvenue(this.avenue, x, z)) return AVENUE_GROUND;
     if (this.doyRings.length && this.inDoy(x, z)) return DOY_GROUND;
     const c = this.corridorAt(x, z);
     return c ? c.groundY(x, z) : STREET_GROUND;
