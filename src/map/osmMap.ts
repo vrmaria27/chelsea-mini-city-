@@ -3,8 +3,8 @@
 import data from './osm/chelsea-osm.json';
 import './materialTags';
 import type { MapLabelDef, SceneMap } from './types';
-import { MeshBuilder, hex, rng, shade, type RGB } from '../engine/geometry';
-import { P, tree } from './palette';
+import { MeshBuilder, hex, shade, type RGB } from '../engine/geometry';
+import { P } from './palette';
 import { UPPER_TOP, buildPeterJones, peterJonesDecals, type LandmarkModelData } from './landmarks/peterJones';
 import { SQUARE_Y, buildSloaneSquare, buildSquareNature, type SquareData } from './landmarks/sloaneSquare';
 import { buildSquareBuildings, corridorSpec, isCorridorModel, squareSignDecal, type RoofInsets, type SignQuad } from './landmarks/squareBuildings';
@@ -13,8 +13,9 @@ import { DOY_PLAZA_IDS, addDoyNature, buildDukeOfYorkSquare, type DoyData } from
 import { buildKrFurniture, buildKrStreet, krNearest, useCorridorLine, useKingsRoadLine, withCorridorLine, type KrData } from './landmarks/kingsRoad';
 import { addKrNature } from './landmarks/kingsRoadNature';
 import { buildRoyalAvenue, addRoyalAvenueNature } from './landmarks/royalAvenue';
+import { addGreeneryNature, type GreeneryContext } from './landmarks/greenery';
 import { AVENUE_ID, AVENUE_PATH_ID, avenueLayout, inAvenue } from './landmarks/royalAvenueLayout';
-import { BC_AREAS, BC_BUILDINGS, addBurtonCourtNature, buildBurtonCourt, type BcContext } from './landmarks/burtonCourt';
+import { BC, BC_AREAS, BC_BUILDINGS, addBurtonCourtNature, buildBurtonCourt, type BcContext } from './landmarks/burtonCourt';
 
 export interface OsmRoad { id: number; name: string | null; hw: string; cls: 'main' | 'street' | 'service' | 'pedestrian' | 'path'; w: number; pts: number[]; sidewalk?: boolean; /** Per-vertex widths (King's Road, fitted between the building lines). */ wv?: number[] }
 export interface OsmArea { id: string; kind: 'green' | 'plaza' | 'carriageway' | 'parking'; surface?: 'gravel'; name: string | null; ring: number[]; tris: number[] }
@@ -216,12 +217,23 @@ const NO_SCATTER = new Set(['w1368124984', ...BC_AREAS]);
 /** Inputs for the Burton Court model (built once, shared by the ground and the trees). */
 let bcCtxCache: BcContext | null = null;
 const addAvenueNature = (n: Parameters<typeof addRoyalAvenueNature>[1]) => { const a = OSM.areas.find((x) => x.id === AVENUE_ID); return a ? addRoyalAvenueNature(a.ring, n) : 0; };
+const BC_COURT_ID = BC.court;
+const looseTrees = () => (OSM as unknown as { trees?: { osm: string; x: number; z: number }[] }).trees ?? [];
+let greenCtxCache: GreeneryContext | null = null;
+/** Inputs for the map-wide greenery (mapped trees and garden planting). */
+export function greeneryContext(): GreeneryContext {
+  if (greenCtxCache) return greenCtxCache;
+  const court = OSM.areas.find((a) => a.id === BC_COURT_ID);
+  const cr: [number, number][] = []; if (court) for (let i = 0; i < court.ring.length; i += 2) cr.push([court.ring[i], court.ring[i + 1]]);
+  greenCtxCache = { trees: looseTrees(), areas: OSM.areas, buildings: OSM.buildings, roads: OSM.roads, skipAreas: NO_SCATTER, ownTrees: (x, z) => cr.length > 0 && pointInRing(x, z, court!.ring), y: { green: Y.green, street: Y.street }, half: HALF };
+  return greenCtxCache;
+}
 export function burtonCourtContext(): BcContext {
   if (bcCtxCache) return bcCtxCache;
   const cors = allCorridors();
   const streetTrees = cors.flatMap((c) => (c.trees ?? []).map((t) => [t.x, t.z] as [number, number]));
   const paved = (x: number, z: number) => cors.some((c) => { const q = corNear(c, x, z); return q.s >= c.sStart - 2 && q.s <= c.sEnd + 2 && q.d < c.roadW / 2 + (c.paveW ?? 4) + 0.5; });
-  bcCtxCache = { areas: OSM.areas, roads: OSM.roads, buildings: OSM.buildings, half: HALF, y: { green: Y.green, street: Y.street, main: Y.main }, streetTrees, paved };
+  bcCtxCache = { areas: OSM.areas, roads: OSM.roads, buildings: OSM.buildings, half: HALF, y: { green: Y.green, street: Y.street, main: Y.main }, streetTrees, paved, mappedTrees: looseTrees() };
   return bcCtxCache;
 }
 /** Triangle counts of the King's Road street layers (for checks and docs). */
@@ -335,22 +347,7 @@ function buildStatic(): MeshBuilder {
     }
     krStats.pavement = krStats['kr.pavement'] ?? 0; krStats.furniture = krStats['kr.furniture'] ?? 0;
   }
-  // Decorative trees inside green spaces (positions are not sourced; deterministic scatter)
-  const rand = rng(51491);
-  for (const a of OSM.areas) {
-    if (a.kind !== 'green') continue;
-    if (NO_SCATTER.has(a.id)) continue; // playing field: open grass in photographs
-    const xs = a.ring.filter((_, i) => i % 2 === 0), zs = a.ring.filter((_, i) => i % 2 === 1);
-    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-    const n = Math.min(40, Math.floor(Math.abs(ringArea(a.ring)) / 320));
-    let placed = 0;
-    for (let k = 0; k < n * 6 && placed < n; k++) {
-      const x = x0 + rand() * (x1 - x0), z = z0 + rand() * (z1 - z0);
-      if (!pointInRing(x, z, a.ring)) continue;
-      tree(b, x, z, Y.green, 0.9 + rand() * 0.4, P.greens[Math.floor(rand() * 4)], rand() * 3);
-      placed++;
-    }
-  }
+  // Trees in gardens and greens are planted by the greenery module (nature layers), not here
   return b;
 }
 
@@ -400,8 +397,8 @@ export const osmMap: SceneMap = {
   attribution: { text: OSM.meta.attribution, url: OSM.meta.copyrightUrl },
   notes:
     `Streets, public spaces, building footprints and landmark positions come from OpenStreetMap (retrieved ${OSM.meta.retrieved.slice(0, 10)}). ` +
-    'Road widths without a width tag, building heights without height/levels tags, façade colours and trees outside Sloane Square are stylised estimates.',
-  nature: OSM.square ? () => buildSquareNature(OSM.square!, (n) => (OSM.doy ? addDoyNature(OSM.doy, doyPlaza(), n) : 0) + allCorridors().reduce((m, c) => m + withCorridorLine(c.id, () => addKrNature(c, n)), 0) + addBurtonCourtNature(burtonCourtContext(), n) + addAvenueNature(n)) : undefined,
+    'Road widths without a width tag, building heights without height/levels tags, façade colours, tree species and garden planting (trees not mapped in OpenStreetMap) are stylised estimates.',
+  nature: OSM.square ? () => buildSquareNature(OSM.square!, (n) => (OSM.doy ? addDoyNature(OSM.doy, doyPlaza(), n) : 0) + allCorridors().reduce((m, c) => m + withCorridorLine(c.id, () => addKrNature(c, n)), 0) + addBurtonCourtNature(burtonCourtContext(), n) + addAvenueNature(n) + addGreeneryNature(greeneryContext(), n)) : undefined,
   decals: () => {
     const out = OSM.landmarkModels.filter((m) => m.model === 'peter-jones').flatMap((m) => peterJonesDecals(m));
     const sq = squareSignDecal(squareSigns);

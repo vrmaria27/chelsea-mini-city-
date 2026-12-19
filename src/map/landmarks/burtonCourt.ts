@@ -5,8 +5,8 @@
 // (ways 901262119 and 901262120). Sources for the character: Historic England list entry 1000353 (the
 // Royal Hospital landscape) and the listed railings to the south of Burton's Court ("plain iron railings
 // with pine cone finials", RBKC 57/31); the Royal Hospital's description of a gated, members-only field
-// with a cricket pitch and a traditional pavilion. Not sourced and therefore stylised: tree positions
-// (OpenStreetMap maps none here), the cricket square's size and strips, railing height, pavement widths,
+// with a cricket pitch and a traditional pavilion. Trees: the 23 OSM natural=tree nodes inside the court.
+// Not sourced and therefore stylised: tree species (planes), the cricket square's size and strips, railing height, pavement widths,
 // lamp positions, and which building is the pavilion (the larger one, beside the cricket pitch).
 import { hex, shade, type MeshBuilder, type RGB } from '../../engine/geometry';
 import { MAT, tagColour } from '../../engine/materials';
@@ -25,6 +25,8 @@ export interface BcContext {
   y: { green: number; street: number; main: number };
   /** Street trees already planted by the rebuilt Franklins Row (kept clear of). */
   streetTrees: V2[];
+  /** Mapped trees (OSM natural=tree) anywhere on the map; those inside the court are planted here. */
+  mappedTrees: { osm: string; x: number; z: number }[];
   /** True where a rebuilt street already lays a pavement (Franklins Row). */
   paved: (x: number, z: number) => boolean;
 }
@@ -261,13 +263,13 @@ export function buildBurtonCourt(b: MeshBuilder, ctx: BcContext): BcStats {
       const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2;
       const p0: V2 = [l.cricket.c[0] + Math.cos(a0) * R, l.cricket.c[1] + Math.sin(a0) * R];
       const p1: V2 = [l.cricket.c[0] + Math.cos(a1) * R, l.cricket.c[1] + Math.sin(a1) * R];
-      const ok = (p: V2) => inPoly(p[0], p[1], l.court) && edgeDist(p[0], p[1], l.court) > 3 && Math.abs(p[1]) < ctx.half - 1 && !(l.enclosure && (inPoly(p[0], p[1], l.enclosure) || edgeDist(p[0], p[1], l.enclosure) < 2));
+      const ok = (p: V2) => inPoly(p[0], p[1], l.court) && edgeDist(p[0], p[1], l.court) > 3 && Math.abs(p[1]) < ctx.half - 1 && !(l.enclosure && (inPoly(p[0], p[1], l.enclosure) || edgeDist(p[0], p[1], l.enclosure) < 2)) && !courtTrees(ctx).some((t) => Math.hypot(t[0] - p[0], t[1] - p[1]) < 6);
       if (ok(p0) && ok(p1)) strip(b, p0, p1, 0.12, G + 0.02, C.line);
     }
     // sight screens behind each end, inside the rope
     for (const e of [-1, 1]) {
       const q = P(e * (R - 3), tm);
-      if (!inPoly(q[0], q[1], l.court) || edgeDist(q[0], q[1], l.court) < 2 || Math.abs(q[1]) > ctx.half - 1) continue;
+      if (!inPoly(q[0], q[1], l.court) || edgeDist(q[0], q[1], l.court) < 2 || Math.abs(q[1]) > ctx.half - 1 || courtTrees(ctx).some((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) < 6)) continue;
       const v: V2 = [-o.u[1], o.u[0]];
       obox(b, q[0], q[1], v, 3.6, 0.06, G + 0.5, G + 3.9, C.board);
       for (const s of [-3.3, 0, 3.3]) { const r = [q[0] + v[0] * s, q[1] + v[1] * s]; obox(b, r[0] + o.u[0] * e * 0.4, r[1] + o.u[1] * e * 0.4, o.u, 0.5, 0.05, G, G + 0.5, C.board); }
@@ -511,35 +513,19 @@ function pavilion(b: MeshBuilder, l: Layout, G: number): void {
 
 const hashN = (n: number) => { let h = 2166136261 ^ n; h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
-/** Mature London planes in a ring inside the railings (stylised positions: OSM maps no trees here). */
-export function burtonCourtTrees(ctx: BcContext): { x: number; z: number; spec: TreeSpec; yaw: number; phase: number }[] {
+/** The court's mapped trees (OSM natural=tree nodes inside the court). */
+export function courtTrees(ctx: BcContext): V2[] {
   const l = layout(ctx);
   if (!l) return [];
-  const out: { x: number; z: number; spec: TreeSpec; yaw: number; phase: number }[] = [];
-  let id = 0;
-  const clearOf = (x: number, z: number) => {
-    if (!inPoly(x, z, l.court) || edgeDist(x, z, l.court) < 3.5) return false;
-    if (Math.abs(z) > ctx.half - 4 || Math.abs(x) > ctx.half - 4) return false;
-    if (l.enclosure && (inPoly(x, z, l.enclosure) || edgeDist(x, z, l.enclosure) < 4)) return false;
-    if (l.blocked.some((p) => inPoly(x, z, p) || edgeDist(x, z, p) < 4)) return false;
-    if (l.gate && segDist(x, z, l.gate.a, l.gate.b) < 9) return false;
-    if (l.cricket && Math.hypot(x - l.cricket.c[0], z - l.cricket.c[1]) < 49) return false;
-    if (ctx.streetTrees.some((t) => Math.hypot(t[0] - x, t[1] - z) < 7)) return false;
-    return !out.some((t) => Math.hypot(t.x - x, t.z - z) < 9.5);
-  };
-  for (const e of l.edges) {
-    const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
-    const u: V2 = [(e.b[0] - e.a[0]) / L, (e.b[1] - e.a[1]) / L];
-    for (let s = 5; s < L - 3; s += 11.5) {
-      const r1 = hashN(id * 7 + 1), r2 = hashN(id * 7 + 2), r3 = hashN(id * 7 + 3);
-      id++;
-      const inset = 6 + r1 * 1.6, ss = s + (r2 - 0.5) * 2.5;
-      const x = e.a[0] + u[0] * ss - e.out[0] * inset, z = e.a[1] + u[1] * ss - e.out[1] * inset;
-      if (!clearOf(x, z)) continue;
-      const seed = 9300 + Math.floor(r3 * 900);
-      out.push({ x, z, spec: { height: 17 + r1 * 6, spread: 10 + r2 * 3.5, clearTrunk: 3.4 + r3 * 1.4, trunkR: 0.42 + r1 * 0.14, seed }, yaw: r2 * Math.PI * 2, phase: r3 * 6.28 + id * 0.41 });
-    }
-  }
+  return ctx.mappedTrees.filter((t) => inPoly(t.x, t.z, l.court)).map((t) => [t.x, t.z] as V2);
+}
+
+/** Mature London planes at the court's mapped tree positions (OSM gives no species; planes are the norm here). */
+export function burtonCourtTrees(ctx: BcContext): { x: number; z: number; spec: TreeSpec; yaw: number; phase: number }[] {
+  const out = courtTrees(ctx).map(([x, z], id) => {
+    const r1 = hashN(id * 7 + 1), r2 = hashN(id * 7 + 2), r3 = hashN(id * 7 + 3);
+    return { x, z, spec: { height: 17 + r1 * 6, spread: 10 + r2 * 3.5, clearTrunk: 3.4 + r3 * 1.4, trunkR: 0.42 + r1 * 0.14, seed: 9300 + Math.floor(r3 * 900) }, yaw: r2 * Math.PI * 2, phase: r3 * 6.28 + id * 0.41 };
+  });
   bcStats.trees = out.length;
   return out;
 }

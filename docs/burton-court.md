@@ -16,7 +16,7 @@ Burton Court is the Royal Hospital's private, members-only playing field. It lie
 - **Grass:** a new procedural grass surface (`MAT.GRASS`) adds mowing patchiness, clumps, blade speckle and faint dry patches without a texture. The fine detail fades with distance so the miniature doesn't shimmer. Every lawn on the map now uses it, in a deeper, more natural green. Burton Court itself is cut into 7 m mowing stripes along the pitches.
 - **Cricket square:** sits within OpenStreetMap's cricket pitch (way 37767748). It has eight strips; the match strip has bowling, popping and return creases and stumps. Around it are a white boundary rope and a sight screen at the end that fits inside the court.
 - **Tennis:** the three OSM tennis courts (ways 5318791, 1341923775, 1341923776) get a green surface with regulation white lines, nets and posts. They sit on a red-brown surround inside the fenced enclosure (way 1341923777), with a dark green fence.
-- **Trees:** 30 mature London planes around the edge, inside the railings, using the same plane-tree generator as King's Road. They keep clear of the courts, the cricket boundary, the buildings, the gate and Franklins Row's own street trees. The old scattered low-poly trees in the middle of the field are gone.
+- **Trees:** the 23 trees OpenStreetMap maps inside the court, at their real positions, as mature London planes: a double row across the middle of the field and rows along its edges. The boundary rope and sight screens keep clear of them. (The first version used a stylised ring of 30; see docs/greenery.md.)
 - **Railings:** 438 m of black iron railings on a low stone plinth, with pine-cone finials on the standards. The listed railings to the south are described as plain iron railings with pine-cone finials. At Royal Avenue there's a gate: stone piers with ball caps and a pair of arched iron gates between the two lodges.
 - **Streets:**
   - St Leonard's Terrace and Royal Hospital Road get a kerbed pavement with a granite kerb on the field side, plus Victorian-style lamps.
@@ -35,7 +35,7 @@ Burton Court is the Royal Hospital's private, members-only playing field. It lie
 
 ## Stylised (not sourced)
 
-- Tree positions and species: OSM maps no individual trees here, so these are planes in a ring.
+- Tree species: OSM gives none, so they are planes. The positions are mapped.
 - The cricket square's size, strip layout and boundary.
 - The tennis surface colours.
 - Railing height and plinth.
@@ -47,7 +47,7 @@ Burton Court is the Royal Hospital's private, members-only playing field. It lie
 ## Cost
 
 - About 20,400 triangles in the static map mesh (no extra draw calls).
-- 30 trees in the shared tree layers.
+- 23 trees in the shared tree layers.
 - One shader branch for the grass, skipped at low quality.
 - Not measured on a headset.
 
