@@ -22,6 +22,10 @@ Shortcuts: **P** take a postcard, **C** postcards, **H** hide or show the interf
 
 Chelsea Explorer can be packaged as an immersive Meta Quest app: a WebXR PWA wrapped with Meta's Bubblewrap CLI. Launched from the headset's library, it goes straight into VR. A signed **test** APK is built by the *Quest package (APK)* workflow. Before it can be installed and launched, the web changes must be live and a Digital Asset Links file must be served at `https://vrmaria27.github.io/.well-known/assetlinks.json`. See [docs/quest-app.md](docs/quest-app.md) for the build, install and acceptance-test guide, and [docs/early-access-readiness.md](docs/early-access-readiness.md) for the Store.
 
+## Vardo
+
+The circular restaurant pavilion in Duke of York Square is shown on a fine day. Its glass walls are lowered into the floor, the roof garden is lush with planting spilling over the parapet, and a terrace of tables, parasols and diners faces the square. See [docs/vardo.md](docs/vardo.md).
+
 ## Greenery
 
 Every tree on the map uses the same branch-and-leaf-card model. The 64 further OpenStreetMap trees stand where they're mapped, Burton Court uses its 23 mapped trees, and communal gardens are planted like London garden squares, with a ring of trees around an open lawn. See [docs/greenery.md](docs/greenery.md).

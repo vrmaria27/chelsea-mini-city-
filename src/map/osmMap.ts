@@ -14,6 +14,10 @@ import { buildKrFurniture, buildKrStreet, krNearest, useCorridorLine, useKingsRo
 import { addKrNature } from './landmarks/kingsRoadNature';
 import { buildRoyalAvenue, addRoyalAvenueNature } from './landmarks/royalAvenue';
 import { addGreeneryNature, type GreeneryContext } from './landmarks/greenery';
+import { VARDO_ID, VARDO_SIGN_ANGLES, VARDO_SOIL, vardoLayout } from './landmarks/vardoLayout';
+import { addVardoPlanting } from './landmarks/vardoPlanting';
+import { buildVardoTerrace } from './landmarks/dukeOfYork';
+import { buildBranches, buildCardFoliage, buildClumpFoliage, planeSkeleton } from './landmarks/planeTree';
 import { AVENUE_ID, AVENUE_PATH_ID, avenueLayout, inAvenue } from './landmarks/royalAvenueLayout';
 import { BC, BC_AREAS, BC_BUILDINGS, addBurtonCourtNature, buildBurtonCourt, type BcContext } from './landmarks/burtonCourt';
 
@@ -218,6 +222,22 @@ const NO_SCATTER = new Set(['w1368124984', ...BC_AREAS]);
 let bcCtxCache: BcContext | null = null;
 const addAvenueNature = (n: Parameters<typeof addRoyalAvenueNature>[1]) => { const a = OSM.areas.find((x) => x.id === AVENUE_ID); return a ? addRoyalAvenueNature(a.ring, n) : 0; };
 const BC_COURT_ID = BC.court;
+/** Small multi-stem trees in Vardo's roof garden (stylised positions; see vardoLayout.ts). */
+const addVardoRoofTrees = (n: Parameters<typeof addGreeneryNature>[1]) => {
+  const v = OSM.buildings.find((x) => x.id === VARDO_ID);
+  if (!v) return 0;
+  const l = vardoLayout(v.rings[0]);
+  for (const t of l.roofTrees) {
+    const sk = planeSkeleton({ height: 4.6 + (t.i % 3) * 0.5, spread: 3.2 + (t.i % 2) * 0.6, clearTrunk: 1.1, trunkR: 0.09, seed: 3100 + t.i * 37 });
+    const o = { x: t.x, y: VARDO_SOIL, z: t.z, yaw: t.i * 1.3, phase: t.i * 0.77 };
+    buildBranches(n.branches, sk, o, 0, 2, (k) => (k === 0 ? 5 : 4));
+    buildCardFoliage(n.core, n.cards, sk, o, 2);
+    buildBranches(n.lowB, sk, o, 0, 1, () => 4);
+    buildClumpFoliage(n.lowF, sk, o, 0.3);
+  }
+  addVardoPlanting(l, n, VARDO_SIGN_ANGLES(l));
+  return l.roofTrees.length;
+};
 const looseTrees = () => (OSM as unknown as { trees?: { osm: string; x: number; z: number }[] }).trees ?? [];
 let greenCtxCache: GreeneryContext | null = null;
 /** Inputs for the map-wide greenery (mapped trees and garden planting). */
@@ -298,6 +318,8 @@ function buildStatic(): MeshBuilder {
   buildBurtonCourt(b, burtonCourtContext());
   const avenue = OSM.areas.find((a) => a.id === AVENUE_ID);
   if (avenue) buildRoyalAvenue(b, avenue.ring);
+  const vardoBl = OSM.buildings.find((x) => x.id === VARDO_ID);
+  if (vardoBl) buildVardoTerrace(b, vardoBl.rings[0]);
   if (OSM.square) buildSloaneSquare(b, OSM.square);
   // Sloane Square perimeter: individual reconstructions replace the generic extrusions of their footprints
   // corridor models are built separately at two levels of detail (buildLod)
@@ -398,7 +420,7 @@ export const osmMap: SceneMap = {
   notes:
     `Streets, public spaces, building footprints and landmark positions come from OpenStreetMap (retrieved ${OSM.meta.retrieved.slice(0, 10)}). ` +
     'Road widths without a width tag, building heights without height/levels tags, façade colours, tree species and garden planting (trees not mapped in OpenStreetMap) are stylised estimates.',
-  nature: OSM.square ? () => buildSquareNature(OSM.square!, (n) => (OSM.doy ? addDoyNature(OSM.doy, doyPlaza(), n) : 0) + allCorridors().reduce((m, c) => m + withCorridorLine(c.id, () => addKrNature(c, n)), 0) + addBurtonCourtNature(burtonCourtContext(), n) + addAvenueNature(n) + addGreeneryNature(greeneryContext(), n)) : undefined,
+  nature: OSM.square ? () => buildSquareNature(OSM.square!, (n) => (OSM.doy ? addDoyNature(OSM.doy, doyPlaza(), n) : 0) + allCorridors().reduce((m, c) => m + withCorridorLine(c.id, () => addKrNature(c, n)), 0) + addBurtonCourtNature(burtonCourtContext(), n) + addAvenueNature(n) + addGreeneryNature(greeneryContext(), n) + addVardoRoofTrees(n)) : undefined,
   decals: () => {
     const out = OSM.landmarkModels.filter((m) => m.model === 'peter-jones').flatMap((m) => peterJonesDecals(m));
     const sq = squareSignDecal(squareSigns);

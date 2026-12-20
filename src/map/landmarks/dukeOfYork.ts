@@ -7,6 +7,8 @@
 import { MeshBuilder, hex, shade, type RGB } from '../../engine/geometry';
 import { F, chimney, edgesOf, type Front, type Pt } from './facadeKit';
 import { flatLid, partyWall, sign, walls, type Ctx } from './buildingKit';
+import { MAT, tagColour } from '../../engine/materials';
+import { VARDO_PAVING, VARDO_ROOF, VARDO_SIGN_ANGLES, vardoLayout } from './vardoLayout';
 
 // ---- palette (from photographs; colours are estimates) ---------------------------------------------
 const C = {
@@ -358,68 +360,161 @@ function chapel(c: Ctx): void {
   for (const uu of bayCentres(1.2, side.len - 1.2, 3)) side.window(uu, 5.0, 1.05, 2.9, { frame: C.sash, glass: C.glass, head: 'round', bars: 1, frameW: 0.09 });
 }
 
-// ---- Vardo (Nex, 2018): circular restaurant pavilion ---------------------------------------------
-// RIBA Journal: circular, "no front or back"; precast Dolomite-quartz concrete arches; three curved
-// glass walls that can sink into the floor; a planted, walkable roof garden reached by a timber stair,
-// "4 m high"; photos 2020–2023: white arches on slim piers, roof parapet with a steel rail, a small drum
-// (stair/lift) on the roof.
+// ---- Vardo (Nex, 2018–19): circular restaurant pavilion ------------------------------------------
+// RIBA Journal: circular, "no front or back"; precast Dolomite-quartz concrete arches; curved glass walls that
+// sink into the floor in fine weather; a planted, walkable roof garden reached by a timber stair, "4 m high";
+// photos 2020–2023: white arches on slim piers, roof parapet with a steel rail, a small drum (stair/lift) on the
+// roof. Shown in fine weather: glass lowered, the dining room open to the square (rose-pink and moss-green
+// interior, sage curved booths in the centre: Elle Decoration, Olive), a terrace of bistro tables on the square
+// side (Harden's: "plenty of outside seating") and a lush roof garden with planting spilling over the parapet
+// (Archello / Olive). Terrace, roof planting and interior layout are stylised; see vardoLayout.ts.
 function vardo(c: Ctx): void {
   const ring = c.bl.rings[0];
-  let cx = 0, cz = 0;
-  const n0 = ring.length / 2;
-  for (let i = 0; i < ring.length; i += 2) { cx += ring[i] / n0; cz += ring[i + 1] / n0; }
-  let r = 0;
-  for (let i = 0; i < ring.length; i += 2) r += Math.hypot(ring[i] - cx, ring[i + 1] - cz) / n0;
+  const L = vardoLayout(ring);
+  const { cx, cz, r } = L;
   const b = c.b;
-  const arches = 12, H = 3.9, springY = 1.75, rise = 1.55;
+  const arches = 12, H = VARDO_ROOF, springY = 1.75, rise = 1.55;
   const P = (a: number, rr: number, y: number) => [cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr];
-  // glazed drum behind the arches
+  const FL = VARDO_PAVING + 0.02;
+  // the curved glass walls, lowered into the floor: only their top edge shows in the floor slot
   const gN = 36, gr = r - 0.9;
   for (let i = 0; i < gN; i++) {
     const a0 = (i / gN) * Math.PI * 2, a1 = ((i + 1) / gN) * Math.PI * 2;
-    b.quad(P(a1, gr, 0.05), P(a0, gr, 0.05), P(a0, gr, H - 0.4), P(a1, gr, H - 0.4), C.glass);
+    b.quad(P(a1, gr, 0.05), P(a0, gr, 0.05), P(a0, gr, FL + 0.04), P(a1, gr, FL + 0.04), C.steel);
+  }
+  // the open dining room: timber floor, pale ceiling, a rose-pink bar drum with sage-green booths around it,
+  // timber tables along the edge and warm pendant lights
+  for (let i = 0; i < gN; i++) {
+    const a0 = (i / gN) * Math.PI * 2, a1 = ((i + 1) / gN) * Math.PI * 2;
+    b.tri([cx, FL, cz], P(a0, gr, FL), P(a1, gr, FL), V.floor);
+    b.tri([cx, FL, cz], P(a1, gr, FL), P(a0, gr, FL), V.floor);
+    b.tri([cx, H - 0.02, cz], P(a1, r, H - 0.02), P(a0, r, H - 0.02), V.ceiling);
+    b.tri([cx, H - 0.02, cz], P(a0, r, H - 0.02), P(a1, r, H - 0.02), V.ceiling);
+  }
+  b.cylinder(cx, cz, FL, H, 1.9, 20, V.pink);
+  b.cylinder(cx, cz, FL, FL + 1.1, 2.15, 20, V.bar);
+  for (let k = 0; k < 6; k++) {
+    const a0 = (k / 6) * Math.PI * 2 + 0.15, a1 = a0 + 0.75;
+    for (let s = 0; s < 4; s++) {
+      const q0 = a0 + ((a1 - a0) * s) / 4, q1 = a0 + ((a1 - a0) * (s + 1)) / 4;
+      b.quad(P(q1, 3.7, FL), P(q0, 3.7, FL), P(q0, 3.7, FL + 1.15), P(q1, 3.7, FL + 1.15), V.booth);
+      b.quad(P(q0, 3.7, FL + 0.45), P(q1, 3.7, FL + 0.45), P(q1, 3.15, FL + 0.45), P(q0, 3.15, FL + 0.45), shade(V.booth, 1.08));
+    }
+    const t = P((a0 + a1) / 2, 2.75, 0);
+    b.cylinder(t[0], t[2], FL, FL + 0.74, 0.05, 6, V.metal);
+    b.cylinder(t[0], t[2], FL + 0.72, FL + 0.76, 0.45, 12, V.timber);
+  }
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2 + 0.3, t = P(a, gr - 1.0, 0);
+    b.cylinder(t[0], t[2], FL, FL + 0.74, 0.04, 6, V.metal);
+    b.cylinder(t[0], t[2], FL + 0.72, FL + 0.76, 0.38, 10, V.timber);
+    b.cylinder(t[0], t[2], H - 1.1, H - 0.95, 0.16, 10, V.lamp);
+    b.cylinder(t[0], t[2], H - 0.95, H - 0.02, 0.008, 4, V.metal);
   }
   // precast shell: piers and arch spandrels, the roof slab with a thick edge
   for (let k = 0; k < arches; k++) {
     const a = (k / arches) * Math.PI * 2, step = (Math.PI * 2) / arches;
     const pier = step * 0.09;
     const seg = 8;
-    // pier faces
     for (const [p0, p1] of [[a - pier, a + pier]] as [number, number][]) {
       b.quad(P(p1, r, 0), P(p0, r, 0), P(p0, r, springY), P(p1, r, springY), C.precast);
       b.quad(P(p0, r, 0), P(p0, gr, 0), P(p0, gr, springY), P(p0, r, springY), shade(C.precast, 0.92));
       b.quad(P(p1, gr, 0), P(p1, r, 0), P(p1, r, springY), P(p1, gr, springY), shade(C.precast, 0.92));
     }
-    // arch spandrel between this pier and the next: semicircular-ish opening in the shell
     const s0 = a + pier, s1 = a + step - pier;
     for (let i = 0; i < seg; i++) {
       const t0 = i / seg, t1 = (i + 1) / seg;
       const q0 = s0 + (s1 - s0) * t0, q1 = s0 + (s1 - s0) * t1;
       const y0 = springY + Math.sqrt(Math.max(0, Math.sin(t0 * Math.PI))) * rise, y1 = springY + Math.sqrt(Math.max(0, Math.sin(t1 * Math.PI))) * rise;
       b.quad(P(q1, r, y1), P(q0, r, y0), P(q0, r, H), P(q1, r, H), C.precast);
-      // arch soffit
       b.quad(P(q0, r, y0), P(q1, r, y1), P(q1, gr, y1), P(q0, gr, y0), shade(C.precast, 0.8));
+      // inner face of the spandrel, seen from inside now the glass is down
+      b.quad(P(q0, gr, y0), P(q1, gr, y1), P(q1, gr, H), P(q0, gr, H), shade(C.precast, 0.88));
     }
     b.quad(P(a + pier, r, springY), P(a - pier, r, springY), P(a - pier, r, H), P(a + pier, r, H), C.precast);
+    b.quad(P(a - pier, gr, springY), P(a + pier, gr, springY), P(a + pier, gr, H), P(a - pier, gr, H), shade(C.precast, 0.88));
   }
-  // roof slab underside, top and the planted edge with a steel rail
-  const rN = 36;
+  // roof: a narrow timber walk inside the parapet, raised planting beds within it, the steel rail above
+  const rN = 36, deck = H + 0.36, bed = H + 0.6;
   for (let i = 0; i < rN; i++) {
     const a0 = (i / rN) * Math.PI * 2, a1 = ((i + 1) / rN) * Math.PI * 2;
-    b.tri([cx, H, cz], P(a1, r, H), P(a0, r, H), hex('#8f9a7a')); // planted roof (seen from above)
     b.quad(P(a1, r, H), P(a0, r, H), P(a0, r, H + 0.35), P(a1, r, H + 0.35), C.precast); // parapet face
     b.quad(P(a0, r - 0.3, H + 0.35), P(a1, r - 0.3, H + 0.35), P(a1, r, H + 0.35), P(a0, r, H + 0.35), shade(C.precast, 1.05));
-    b.quad(P(a0, r - 0.3, H + 0.35), P(a0, r - 0.3, H), P(a1, r - 0.3, H), P(a1, r - 0.3, H + 0.35), shade(C.precast, 0.9));
     b.quad(P(a1, r - 0.15, H + 1.35), P(a0, r - 0.15, H + 1.35), P(a0, r - 0.15, H + 1.4), P(a1, r - 0.15, H + 1.4), C.steel);
     if (i % 3 === 0) b.quad(P(a0 + 0.01, r - 0.15, H + 0.35), P(a0 - 0.01, r - 0.15, H + 0.35), P(a0 - 0.01, r - 0.15, H + 1.35), P(a0 + 0.01, r - 0.15, H + 1.35), C.steel);
-    // planting band inside the parapet
-    b.quad(P(a0, r - 1.3, H + 0.55), P(a1, r - 1.3, H + 0.55), P(a1, r - 0.3, H + 0.55), P(a0, r - 0.3, H + 0.55), hex('#6f8d55'));
+    b.quad(P(a0, r - 1.5, deck), P(a1, r - 1.5, deck), P(a1, r - 0.3, deck), P(a0, r - 0.3, deck), V.deck);
+    // bed edge (timber kerb) and soil
+    b.quad(P(a1, r - 1.5, deck), P(a0, r - 1.5, deck), P(a0, r - 1.5, bed), P(a1, r - 1.5, bed), V.timber);
+    b.tri([cx, bed, cz], P(a1, r - 1.5, bed), P(a0, r - 1.5, bed), V.soil);
   }
+  // the planting itself (shrubs, grasses, trailing foliage) is leaf-card foliage: see vardoPlanting.ts
   // rooftop drum (stair / lift enclosure), offset toward the back
-  const da = Math.atan2(cz - 40, cx - 60); // away from the gallery side (approximate placement)
+  const da = Math.atan2(cz - 40, cx - 60);
   const dx = cx + Math.cos(da) * r * 0.35, dz = cz + Math.sin(da) * r * 0.35;
   b.cylinder(dx, dz, H, H + 2.6, 2.2, 20, C.precast);
   b.cylinder(dx, dz, H + 2.6, H + 2.75, 2.35, 20, shade(C.precast, 1.03));
+  // the name, in dark lettering on the parapet: facing the square and facing King's Road
+  for (const a of VARDO_SIGN_ANGLES(L)) {
+    const n = [Math.cos(a), Math.sin(a)], left = [-n[1], n[0]], w = 1.15, rr = r + 0.03;
+    const C0 = [cx + n[0] * rr, cz + n[1] * rr];
+    const pt = (s: number, y: number) => [C0[0] + left[0] * s, y, C0[1] + left[1] * s];
+    c.signs.push({ corners: [pt(w, H + 0.04), pt(-w, H + 0.04), pt(-w, H + 0.31), pt(w, H + 0.31)], text: 'VARDO', bg: '#ebe8e0', fg: '#2d2f2c', weight: 600, spacing: 1.7 });
+  }
+}
+
+const V = {
+  floor: hex('#9b7c5c'), ceiling: hex('#efece4'), pink: hex('#d8a9a0'), bar: hex('#8c6a4f'), booth: hex('#8fa287'),
+  timber: hex('#a57c55'), metal: hex('#2f3432'), lamp: tagColour(hex('#ffe2a8'), MAT.EMISSIVE), deck: hex('#a98563'),
+  soil: hex('#5c4a38'),
+  marble: hex('#efede7'), chair: hex('#b08857'), canvas: hex('#efe6d1'), planter: hex('#8a6a4c'),
+};
+
+/** Vardo's terrace (outside the pavilion's footprint, so built on its own): see vardoLayout.ts. */
+export function buildVardoTerrace(b: MeshBuilder, ring: number[]): void {
+  const L = vardoLayout(ring);
+  // the terrace: bistro tables and chairs, cream parasols, low planters along its edge
+  const y = VARDO_PAVING;
+  for (const t of L.tables) {
+    b.cylinder(t.x, t.z, y, y + 0.03, 0.24, 10, V.metal);
+    b.cylinder(t.x, t.z, y, y + 0.72, 0.03, 6, V.metal);
+    b.cylinder(t.x, t.z, y + 0.72, y + 0.75, 0.36, 14, V.marble);
+    for (const s of t.seats) chair(b, s.x, y, s.z, s.yaw);
+    if (t.parasol) {
+      b.cylinder(t.x, t.z, y + 0.75, y + 2.35, 0.025, 6, V.metal);
+      const ph = y + 2.25, apex = y + 2.65, R = 1.45, n = 8;
+      for (let k = 0; k < n; k++) {
+        const a0 = (k / n) * Math.PI * 2, a1 = ((k + 1) / n) * Math.PI * 2;
+        const p0 = [t.x + Math.cos(a0) * R, ph, t.z + Math.sin(a0) * R], p1 = [t.x + Math.cos(a1) * R, ph, t.z + Math.sin(a1) * R], top = [t.x, apex, t.z];
+        b.tri(p0, top, p1, V.canvas);
+        b.tri(p1, top, p0, shade(V.canvas, 0.86));
+        b.quad(p1, p0, [p0[0], ph - 0.18, p0[2]], [p1[0], ph - 0.18, p1[2]], V.canvas); // valance
+      }
+    }
+  }
+  for (const p of L.planters) {
+    // timber-clad planter with a dark soil top (its shrub is leaf-card foliage)
+    vbox(b, p.x, p.z, p.yaw, 0.5, 0.24, y, y + 0.45, V.planter);
+    vbox(b, p.x, p.z, p.yaw, 0.46, 0.2, y + 0.45, y + 0.46, V.soil);
+  }
+}
+
+/** Oriented box: centre, yaw (forward = (−sin, −cos)), half-sizes along right and forward. */
+function vbox(b: MeshBuilder, x: number, z: number, yaw: number, hx: number, hz: number, y0: number, y1: number, col: RGB): void {
+  const f = [-Math.sin(yaw), -Math.cos(yaw)], rt = [-f[1], f[0]];
+  const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [x + rt[0] * hx * s + f[0] * hz * t, z + rt[1] * hx * s + f[1] * hz * t]);
+  const both = (p: number[][]) => { b.quad(p[0], p[1], p[2], p[3], col); b.quad(p[3], p[2], p[1], p[0], col); };
+  both(q.map((p) => [p[0], y1, p[1]]));
+  for (let i = 0; i < 4; i++) { const a = q[i], c = q[(i + 1) % 4]; both([[a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]]]); }
+}
+
+/** A rattan-coloured bistro chair facing along its yaw (towards the table). */
+function chair(b: MeshBuilder, x: number, y: number, z: number, yaw: number): void {
+  const f = [-Math.sin(yaw), -Math.cos(yaw)], rt = [-f[1], f[0]];
+  const at = (s: number, t: number) => [x + rt[0] * s + f[0] * t, z + rt[1] * s + f[1] * t];
+  for (const [s, t] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) { const p = at(s, t); b.cylinder(p[0], p[1], y, y + 0.45, 0.015, 4, V.metal); }
+  vbox(b, x, z, yaw, 0.21, 0.21, y + 0.43, y + 0.47, V.chair);
+  const bk = at(0, -0.2);
+  vbox(b, bk[0], bk[1], yaw, 0.2, 0.025, y + 0.47, y + 0.9, V.chair);
 }
 
 // ---- Corner block on Duke of York Square (King's Road corner; c. 2003) -----------------------------

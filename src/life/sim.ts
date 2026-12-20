@@ -23,9 +23,12 @@ export interface LifeNav { classify(x: number, z: number): string; groundY(x: nu
 
 export type CarKind = 'taxi' | 'sports' | 'hatch';
 export type PersonKind = 'adult' | 'dress' | 'child' | 'senior';
+export type DinerKind = 'seated' | 'seatedDress';
+/** Someone sitting still (Vardo's terrace): drawn every frame, never simulated. */
+export interface Diner { x: number; y: number; z: number; yaw: number; dress: boolean; look: number; col: [number, number, number] }
 export type DogKind = 'dogLarge' | 'dogSmall';
-export type ModelId = CarKind | PersonKind | DogKind;
-export const MODEL_IDS: ModelId[] = ['taxi', 'sports', 'hatch', 'adult', 'dress', 'child', 'senior', 'dogLarge', 'dogSmall'];
+export type ModelId = CarKind | PersonKind | DogKind | DinerKind;
+export const MODEL_IDS: ModelId[] = ['taxi', 'sports', 'hatch', 'adult', 'dress', 'child', 'senior', 'dogLarge', 'dogSmall', 'seated', 'seatedDress'];
 
 const CAR_HW = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street']);
 const FOOT_HW = new Set(['footway', 'pedestrian', 'path']);
@@ -179,13 +182,16 @@ export class StreetLife {
   private tmp = { x: 0, z: 0, y: 0, fx: 0, fz: 1, room: 0 };
   private density = 1;
 
-  constructor(roads: LifeRoad[], private nav: LifeNav, private roadY: (cls: string) => number, opts: { seed?: number; counts?: LifeCounts; plazas?: LifeArea[] } = {}) {
+  private diners: Diner[];
+
+  constructor(roads: LifeRoad[], private nav: LifeNav, private roadY: (cls: string) => number, opts: { seed?: number; counts?: LifeCounts; plazas?: LifeArea[]; diners?: Diner[] } = {}) {
+    this.diners = opts.diners ?? [];
     this.rand = rng(opts.seed ?? 1987);
     const counts = opts.counts ?? FULL_COUNTS;
     this.buildRoads(roads);
     this.buildPavements(roads, opts.plazas ?? []);
     for (const id of MODEL_IDS) {
-      const max = id === 'taxi' || id === 'sports' || id === 'hatch' ? counts.cars : id === 'dogLarge' || id === 'dogSmall' ? counts.dogs : counts.walkers + counts.children;
+      const max = id === 'taxi' || id === 'sports' || id === 'hatch' ? counts.cars : id === 'dogLarge' || id === 'dogSmall' ? counts.dogs : id === 'seated' || id === 'seatedDress' ? this.diners.length : counts.walkers + counts.children;
       this.groups.set(id, { data: new Float32Array(Math.max(1, max) * INSTANCE_FLOATS), count: 0 });
     }
     this.spawnCars(counts.cars);
@@ -698,5 +704,8 @@ export class StreetLife {
     for (const c of this.cars) if (c.active) put(c.kind, c.x, c.y, c.z, Math.atan2(-c.fx, -c.fz), c.col, 0, 0);
     for (const w of this.walkers) if (w.active) put(w.kind, w.x, w.y, w.z, Math.atan2(-w.fx, -w.fz), w.col, w.v > 0.05 ? w.phase : 0, w.look);
     for (const f of this.followers) if (f.active) put(f.kind, f.x, f.y, f.z, f.yaw, f.col, f.phase, f.look);
+    // diners sit still; their arms move slowly (the phase advances with time); low density shows half of them
+    const t = Math.max(0, this.lastTime);
+    this.diners.forEach((d, i) => { if (this.density > 0 && (this.density >= 1 || i % 2 === 0)) put(d.dress ? 'seatedDress' : 'seated', d.x, d.y, d.z, d.yaw, d.col, t * 0.9 + i * 1.7, d.look); });
   }
 }

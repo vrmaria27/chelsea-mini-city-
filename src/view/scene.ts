@@ -428,6 +428,7 @@ export class ExplorerScene {
       taxi: carModels.taxi, sports: carModels.sports, hatch: carModels.hatch,
       adult: personModels.adult, dress: personModels.dress, child: personModels.child, senior: personModels.senior,
       dogLarge: dogModels.large, dogSmall: dogModels.small,
+      seated: personModels.seated, seatedDress: personModels.seatedDress,
     };
     for (const id of MODEL_IDS) {
       const g = life.groups.get(id)!;
