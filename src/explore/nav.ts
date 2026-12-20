@@ -8,6 +8,7 @@
 // garden, or within 1.3 m of a façade (bays, columns and shopfronts project beyond the footprint).
 // Courtyards and back gardens inside blocks are excluded because they are not pavement.
 
+import { VARDO_ID, vardoLayout } from '../map/landmarks/vardoLayout';
 import { AVENUE_GROUND, AVENUE_ID, avenueLayout, avenueObstacle, inAvenue, type AvenueLayout } from '../map/landmarks/royalAvenueLayout';
 
 export interface NavRoad { cls: 'main' | 'street' | 'service' | 'pedestrian' | 'path'; w: number; pts: number[]; name?: string | null; wv?: number[] }
@@ -204,6 +205,9 @@ export class NavField {
     const sq = data.square;
     this.basin = sq.fountain.basin;
     for (const t of sq.trees) this.obstacles.push({ x: t.x, z: t.z, r: TRUNK_R, kind: 'tree' });
+    // Vardo's terrace: tables with their chairs, and the planters along its edge
+    const vardo = data.buildings.find((b) => b.id === VARDO_ID);
+    if (vardo) for (const o of vardoLayout(vardo.rings[0]).obstacles) this.doyObstacles.push({ x: o.x, z: o.z, r: o.r, kind: 'feature' });
     if (sq.memorial) this.obstacles.push({ x: sq.memorial.x, z: sq.memorial.z, r: 2.2, kind: 'feature' });
     if (sq.drinkingFountain) this.obstacles.push({ x: sq.drinkingFountain.x, z: sq.drinkingFountain.z, r: 0.8, kind: 'feature' });
     for (const l of sq.lamps) this.obstacles.push({ x: l.x, z: l.z, r: 0.45, kind: 'feature' });

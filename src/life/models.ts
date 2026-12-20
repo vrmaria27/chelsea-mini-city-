@@ -265,7 +265,39 @@ function person(o: Body): Float32Array {
   return L.build();
 }
 
+/** A seated diner: thighs forward on a 0.47 m seat, feet on the ground, forearms on the table, a slow gesture. */
+function seated(o: { dress: boolean }): Float32Array {
+  const L = new LifeBuilder();
+  const seat = 0.47, hipZ = 0.02, knee = -0.42, shoulder = seat + 0.6, k = 1;
+  for (const s of [1, -1]) {
+    const x0 = s * 0.035, x1 = s * 0.035 + s * 0.15;
+    L.box(x0, seat - 0.07, knee, x1, seat + 0.08, hipZ + 0.08, o.dress ? SKIN : TROUSERS); // thigh
+    L.box(x0, 0.07, knee - 0.02, x1, seat - 0.02, knee + 0.12, o.dress ? SKIN : TROUSERS); // shin
+    L.box(x0, 0, knee - 0.1, x1, 0.07, knee + 0.1, SHOE);
+  }
+  if (o.dress) L.box(-0.22, seat - 0.02, knee + 0.08, 0.22, seat + 0.14, hipZ + 0.1, CLOTH);
+  L.box(-0.2, seat, -0.1, 0.2, shoulder, 0.12, CLOTH);
+  for (const s of [1, -1]) {
+    // upper arm down at the side, forearm resting forward toward the table; a small, slow movement
+    L.limb(s * 0.06, shoulder - 0.04, () => {
+      L.box(s * 0.2, seat + 0.24, -0.05, s * 0.29, shoulder, 0.06, CLOTH);
+      L.box(s * 0.17, seat + 0.2, -0.36, s * 0.26, seat + 0.29, -0.02, CLOTH);
+      L.box(s * 0.17, seat + 0.2, -0.45, s * 0.25, seat + 0.28, -0.36, SKIN);
+    });
+  }
+  const headY = shoulder + 0.14 * k;
+  L.box(-0.045, shoulder, -0.02, 0.045, shoulder + 0.06, 0.06, SKIN);
+  L.ball(0, headY, 0.0, 0.1, 0.12, 0.11, SKIN, 8, 4);
+  L.ball(0, headY + 0.035, 0.03, 0.106, 0.11, 0.112, HAIR, 8, 4);
+  if (o.dress) L.box(-0.1, shoulder - 0.05, 0.05, 0.1, headY + 0.04, 0.13, HAIR);
+  return L.build();
+}
+
 export const personModels = {
+  /** Seated diner in trousers. */
+  seated: () => seated({ dress: false }),
+  /** Seated diner in a dress, long hair. */
+  seatedDress: () => seated({ dress: true }),
   /** Adult in a jacket and trousers. */
   adult: () => person({ h: 1.76, coat: 'jacket', legs: TROUSERS }),
   /** Adult in a dress or skirt, long hair. */
