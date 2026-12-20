@@ -72,7 +72,7 @@ export const LANDMARKS: readonly Landmark[] = [
   {
     id: 'way/95437784', name: 'Cadogan Hall',
     description: 'Concert hall in Sloane Terrace. Built as a Christian Science church (completed 1907) to designs by Robert Fellowes Chisholm; a concert hall since 2004.',
-    x: 191.9, z: -289.3, pinY: 26, street: null,
+    x: 191.9, z: -289.3, pinY: 26, street: { x: 177, z: -262, yaw: -0.5 }, pitch: 0.26,
     sources: [WIKI('Cadogan_Hall')],
   },
   {
@@ -138,25 +138,25 @@ export const LANDMARKS: readonly Landmark[] = [
   {
     id: 'way/630720415', name: 'Royal Avenue',
     description: 'Gravel avenue between King’s Road and Burton Court, part of a scheme by Sir Christopher Wren, approved in 1681, to link the Royal Hospital with Kensington Palace.',
-    x: -108.8, z: 197.7, pinY: 10, street: null,
+    x: -108.8, z: 197.7, pinY: 10, street: { x: -147.5, z: 152.5, yaw: -2.434 }, pitch: 0.04,
     sources: [{ title: 'Royal Avenue (Royal Borough of Kensington and Chelsea)', url: 'https://www.rbkc.gov.uk/parks-leisure-and-culture/parks/royal-avenue' }, { title: 'Royal Avenue (London Gardens Trust)', url: 'https://londongardenstrust.org/conservation/inventory/site-record?ID=KAC123' }],
   },
   {
     id: 'way/5318737', name: 'Burton Court',
-    description: 'Grassed court north of the Royal Hospital Chelsea, created by 1688. Royal Avenue leads to it from King’s Road.',
-    x: 18.4, z: 319.8, pinY: 10, street: null,
+    description: 'Grassed court north of the Royal Hospital Chelsea, created by 1688. Royal Avenue leads to it from King’s Road; it is private, so you see it through its gate and railings.',
+    x: 18.4, z: 319.8, pinY: 10, street: { x: -46, z: 248, yaw: -2.41 }, pitch: 0.02,
     sources: [HE(1000353, 'Royal Hospital, Chelsea and Ranelagh Gardens'), { title: 'South-east Chelsea and the Royal Hospital (British History Online)', url: 'https://archive.british-history.ac.uk/node/21836' }],
   },
   {
     id: 'way/630720414', name: 'Wellington Square',
     description: 'Garden square off King’s Road (name and outline from OpenStreetMap).',
-    x: -192.7, z: 211, pinY: 10, street: null,
+    x: -192.7, z: 211, pinY: 10, street: { x: -224.3, z: 188.1, yaw: -2.198 }, pitch: 0.06,
     sources: [{ title: 'OpenStreetMap way 630720414', url: 'https://www.openstreetmap.org/way/630720414' }],
   },
   {
     id: 'way/104770651', name: 'Markham Square Gardens',
     description: 'Garden square off King’s Road (name and outline from OpenStreetMap).',
-    x: -315.2, z: 161.5, pinY: 10, street: null,
+    x: -315.2, z: 161.5, pinY: 10, street: { x: -289.6, z: 196.7, yaw: 0.629 }, pitch: 0.06,
     sources: [{ title: 'OpenStreetMap way 104770651', url: 'https://www.openstreetmap.org/way/104770651' }],
   },
 ];

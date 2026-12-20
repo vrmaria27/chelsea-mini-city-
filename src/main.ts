@@ -299,7 +299,7 @@ function renderHud(): void {
       ? `<p class="help"><b>Walk</b> with W A S D or the arrow keys · <b>look</b> by dragging (or “Look with the mouse”) · <b>click</b> the pavement to step there · <b>M</b> returns to the miniature.</p>`
       : `<p class="help"><b>1</b> Drag to turn the model, scroll to zoom. <b>2</b> Click the pavement or the square to choose a spot (or pick a place). <b>3</b> Go to street level and look around.</p>`;
   }
-  if (!street) html += `<div class="actions"><button class="primary" data-action="toStreet">Go to street level${l?.street || !l ? '' : ' here'}</button><span class="help">${l && !l.street ? `${esc(l.name)} is outside the street-level area; you will stand at your chosen spot.` : 'Street level covers Sloane Square, Duke of York Square, King\'s Road as far as Markham Square, Sloane Street and Lower Sloane Street.'}</span></div>`;
+  if (!street) html += `<div class="actions"><button class="primary" data-action="toStreet">Go to street level${l?.street || !l ? '' : ' here'}</button><span class="help">${l && !l.street ? `${esc(l.name)} is outside the street-level area; you will stand at your chosen spot.` : 'Street level covers Sloane Square, Duke of York Square, King\'s Road as far as Markham Square, Sloane Street, Lower Sloane Street and their side streets, including Royal Avenue.'}</span></div>`;
   $('info').innerHTML = html;
   syncPanel();
 }

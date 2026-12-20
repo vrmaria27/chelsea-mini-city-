@@ -2,7 +2,7 @@
 //   1. Mapped trees: every OpenStreetMap natural=tree node that no street, square or Burton Court plants
 //      (exported by scripts/osm/process.mjs as `trees`), at its mapped position. OSM gives no species here,
 //      so the crown form is a stylised mix (mostly London plane, some lime-like and smaller ornamental forms).
-//   2. Garden planting: communal gardens and greens with no mapped trees get trees laid out the way London
+//   2. Garden planting: communal gardens and greens with few or no mapped trees get trees laid out the way London
 //      garden squares are planted (a ring of trees inside the railings around an open lawn; one or two trees
 //      in small gardens). Stylised positions, replacing the old cone-shaped decorative scatter.
 import type { NatureBuilder } from '../../engine/nature';
@@ -85,8 +85,10 @@ export function greeneryTrees(ctx: GreeneryContext): PlantedTree[] {
   let id = 0;
   for (const a of greens) {
     if (ctx.skipAreas.has(a.id)) continue;
-    if (ctx.trees.some((t) => inPoly(t.x, t.z, a.p))) continue; // planted from the map above
     const A = areaOf(a.p);
+    // gardens well covered by mapped trees keep just those; a garden with only one or two gets planted round them
+    const mapped = ctx.trees.filter((t) => inPoly(t.x, t.z, a.p)).length;
+    if (mapped >= Math.max(2, A / 500)) continue;
     if (A < 120) continue;
     const ok = (x: number, z: number, edge: number, sep: number) =>
       inPoly(x, z, a.p) && edgeDist(x, z, a.p) >= edge && Math.abs(x) < ctx.half - 3 && Math.abs(z) < ctx.half - 3 && !inBuilding(x, z, 3) && clearOfOthers(x, z, sep);
@@ -109,12 +111,14 @@ export function greeneryTrees(ctx: GreeneryContext): PlantedTree[] {
       }
     }
     // small gardens (or a ring that found no room): one tree per ~350 m², well apart, away from the edges
-    const want = A >= 900 ? 0 : Math.max(1, Math.min(4, Math.floor(A / 350)));
+    // (a long, narrow garden is planted along its length, about one tree per 9 m)
+    let per = 0; for (let i = 0; i < a.p.length; i++) { const p0 = a.p[i], p1 = a.p[(i + 1) % a.p.length]; per += Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); }
+    const want = A >= 900 ? 0 : Math.max(1, Math.min(7, Math.floor(Math.max(A / 350, per / 2 / 9))));
     const xs = a.p.map((q) => q[0]), zs = a.p.map((q) => q[1]);
-    for (let k = 0, placed = 0; k < 80 && placed < want; k++) {
+    for (let k = 0, placed = 0; k < 160 && placed < want; k++) {
       const x = Math.min(...xs) + hashN(id * 7 + k) * (Math.max(...xs) - Math.min(...xs));
       const z = Math.min(...zs) + hashN(id * 7 + k + 101) * (Math.max(...zs) - Math.min(...zs));
-      if (ok(x, z, 2.2, 7)) { out.push(gardenTree(x, z, ctx.y.green, id + k, 0.6 + Math.min(0.3, A / 3000))); placed++; }
+      if (ok(x, z, Math.min(2.2, Math.max(1.2, A / per)), 7)) { out.push(gardenTree(x, z, ctx.y.green, id + k, 0.6 + Math.min(0.3, A / 3000))); placed++; }
     }
     id++;
     void before;

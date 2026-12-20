@@ -58,12 +58,13 @@ Postcards remember the light they were taken in. A retake shows the new photo be
 
 Street level covers the best-reconstructed areas:
 - Sloane Square;
-- Duke of York Square, with the Saatchi Gallery forecourt;
+- Duke of York Square, with the Saatchi Gallery forecourt and Vardo's terrace;
 - both pavements of King's Road, from Sloane Square to the Markham Square junction;
 - both pavements of Sloane Street, to Cadogan Gardens;
-- both pavements of Lower Sloane Street, to the Pimlico Road junction.
+- both pavements of Lower Sloane Street, to the Pimlico Road junction;
+- the rebuilt side streets off them, among them Sloane Terrace (Cadogan Hall), Wellington Square, Markham Square's entrance, Franklins Row and both sides of Royal Avenue, whose gravel walk you can stroll down to Burton Court's gate.
 
-At each street's end, an *End of current area* message offers a way back. Places further away (Royal Avenue, Burton Court and others) are shown on the miniature with a pin.
+Every landmark in the list has a street-level viewpoint. The private gardens (Burton Court, Wellington Square, Markham Square Gardens) are seen from the pavement, through their railings. At each street's end, an *End of current area* message offers a way back.
 
 | | Desktop | VR (Quest 3) |
 |---|---|---|

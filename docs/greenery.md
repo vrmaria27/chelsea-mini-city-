@@ -14,7 +14,7 @@ Every tree on the map now uses the same branch-and-leaf-card trees as King's Roa
    - The other 64 stand at their mapped positions: Sloane Avenue, Elystan Place, D'Oyley Street, Royal Hospital Road, courtyards and a small green.
    - One is skipped because it falls inside a building footprint.
 2. **Garden planting (stylised)**
-   - Communal gardens and greens with no mapped trees get 121 trees, laid out the way London garden squares are planted: a ring about 13 m apart inside the railings around an open lawn, or one to four trees in small gardens.
+   - Communal gardens and greens with few or no mapped trees get 154 trees, laid out the way London garden squares are planted: a ring about 13 m apart inside the railings around an open lawn, one to four trees in small gardens, or a row about 9 m apart along a long, narrow garden such as Wellington Square.
    - Examples include Markham Square Gardens, Sloane Gardens, Cadogan Gardens and Wellington Square.
    - Open sports grounds keep their open grass: the Duke of York's HQ field and Burton Court's pitches.
 
