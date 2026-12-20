@@ -2,7 +2,7 @@
 // Usage: node scripts/osm/process.mjs [data/osm/raw.json] [src/map/osm/chelsea-osm.json]
 // Deterministic: the same raw extract always produces the same output.
 import { Corridor, chainLine } from './corridor.mjs';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import {
   Grid, clipPolyline, clipRing, makeProjection, pointInPolygon, polySegDist, polygonsOverlap, ringArea, round1,
@@ -1093,10 +1093,35 @@ for (const bl of buildings) {
   squareRoofs[bl.id] = insets;
 }
 
+// ---- Remaining mapped trees: every OSM natural=tree node in the map that no street, the square or Duke of
+// York Square already plants (gardens, back streets, courtyards). Planted by src/map/landmarks/greenery.ts.
+const usedTrees = new Set([...(square?.trees ?? []), ...(doy?.trees ?? []), ...kr.trees, ...corridors.flatMap((c) => c.trees ?? [])].map((t) => t.osm));
+const looseTrees = [];
+{
+  const seen = new Set();
+  for (const f of readdirSync('data/osm').filter((n) => n.endsWith('.json')).sort()) {
+    let els;
+    try { els = JSON.parse(readFileSync(`data/osm/${f}`, 'utf8')).elements ?? []; } catch { continue; }
+    for (const e of els) {
+      if (e.type !== 'node' || e.tags?.natural !== 'tree' || seen.has(e.id)) continue;
+      seen.add(e.id);
+      const osm = `node/${e.id}`;
+      if (usedTrees.has(osm)) continue;
+      const p = P(e);
+      if (Math.abs(p[0]) > HALF - 3 || Math.abs(p[1]) > HALF - 3) continue;
+      const h = parseFloat(e.tags.height ?? '');
+      looseTrees.push({ osm, x: round1(p[0]), z: round1(p[1]), genus: e.tags.genus ?? null, species: e.tags.species ?? e.tags['species:en'] ?? null, height: Number.isFinite(h) ? h : null, leaf: e.tags.leaf_type ?? null });
+    }
+  }
+  looseTrees.sort((a, b) => a.osm.localeCompare(b.osm));
+  report.looseTrees = looseTrees.length;
+}
+
 const formerSiteIds = new Set(plots.flatMap((p) => p.replaces));
 const out = {
   kr,
   corridors,
+  trees: looseTrees,
   meta: {
     mapId: MAP_ID,
     mapVersion: MAP_VERSION,
