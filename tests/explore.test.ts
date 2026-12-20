@@ -156,12 +156,14 @@ test('every street viewpoint is walkable, clear of obstacles and looks at its la
   assert.ok(LANDMARKS.filter((l) => l.street).length >= 6);
 });
 
-test('landmarks outside the street-level area are shown on the miniature instead', () => {
+test('every landmark can be visited at street level; from the miniature a landmark is highlighted first', () => {
+  for (const l of LANDMARKS) assert.ok(l.street, `${l.name} has a street-level viewpoint`);
   const ex = new Explorer(nav, new MemoryStore());
   ex.enterStreet();
-  const r = ex.selectLandmark('way/5318737'); // Burton Court
-  assert.deepEqual(r, { kind: 'highlight' });
-  assert.equal(ex.mode, 'miniature');
+  const r = ex.selectLandmark('way/5318737'); // Burton Court, at street level
+  assert.equal(r.kind, 'street');
+  assert.deepEqual(ex.street, LANDMARKS.find((l) => l.id === 'way/5318737')!.street);
+  ex.toMiniature();
   const r2 = ex.selectLandmark('way/147249460'); // Royal Court Theatre, from the miniature
   assert.equal(r2.kind, 'highlight');
   assert.deepEqual(ex.pick, LANDMARKS.find((l) => l.id === 'way/147249460')!.street);
