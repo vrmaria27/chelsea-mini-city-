@@ -3,7 +3,7 @@
 // take the instance colour (car paint, clothing, fur), magenta parts a skin tone and cyan parts a hair
 // colour chosen per instance. Limbs carry a swing (amplitude, pivot height) for walking.
 //
-// The vehicles are generic types (a classic London-style cab, a small rear-engined sports coupé and a
+// The vehicles are generic types (a classic London black cab, a small rear-engined sports coupé and a
 // small retro hatchback) built from simple shapes, without makers' badges or exact production designs.
 import { MeshBuilder, hex, type RGB } from '../engine/geometry';
 import { MAT, tagColour } from '../engine/materials';
@@ -24,6 +24,10 @@ const LAMP = tagColour(hex('#f3ecd2'), MAT.EMISSIVE);
 const TAIL = tagColour(hex('#a3161a'), MAT.EMISSIVE);
 const TAXI_SIGN = tagColour(hex('#f2b233'), MAT.EMISSIVE);
 const PLATE = hex('#e9e4c8');
+/** UK rear plates are yellow. */
+const PLATE_REAR = hex('#e8c43a');
+const AMBER = tagColour(hex('#e88a1c'), MAT.EMISSIVE);
+const LETTER = hex('#1b1a17');
 const SHOE = hex('#2a2522');
 const TROUSERS = hex('#30343d');
 const JEANS = hex('#3e5878');
@@ -126,8 +130,9 @@ class LifeBuilder {
     const sgn = Math.sign(x) || 1;
     this.face(sgn > 0 ? b : a, TYRE, [sgn, 0, 0]);
     // hub cap just outside the outer face
-    const hub = Array.from({ length: 6 }, (_, i) => {
-      const t = (i / 6) * Math.PI * 2;
+    const hn = Math.max(6, n - 2);
+    const hub = Array.from({ length: hn }, (_, i) => {
+      const t = (i / hn) * Math.PI * 2;
       return [x + sgn * (w / 2 + 0.006), r + Math.sin(t) * r * 0.55, z + Math.cos(t) * r * 0.55] as P3;
     });
     this.face(hub, HUB, [sgn, 0, 0]);
@@ -174,18 +179,85 @@ function carDetails(L: LifeBuilder, front: number, rear: number, hw: number, lam
 const bodySide = (sill: number, waist: number, top: number, wSill: number, wWaist: number, wTop: number) => (y: number) =>
   y < waist ? wSill + (wWaist - wSill) * Math.sin(((y - sill) / (waist - sill)) * Math.PI / 2) : wWaist + (wTop - wWaist) * ((y - waist) / (top - waist)) ** 2;
 
-/** Classic London-style cab: tall domed cabin, upright windscreen, big round lamps, roof sign. 4.6 m long. */
+/**
+ * Classic London black cab type (generic: no maker's badge, not a copy of one production model).
+ * The cues that make the type: a tall, upright cabin with a high domed roof (about 1.83 m) for passengers
+ * in hats; a long rounded bonnet between separate, swelling front wings carrying big round headlamps
+ * in chrome rings; an upright chrome grille; chrome bumpers; separate front and rear doors with chrome
+ * handles; and the amber TAXI sign at the front of the roof. 4.58 m long, 1.75 m wide.
+ */
 export function taxiModel(): Float32Array {
   const L = new LifeBuilder();
-  const hw = 0.89;
-  L.extrude([[-2.28, 0.3], [-2.3, 0.5], [-2.27, 0.66], [-2.18, 0.8], [-2.0, 0.9], [-1.5, 0.98], [-1.12, 1.02], [1.9, 1.04], [2.15, 0.98], [2.27, 0.84], [2.3, 0.6], [2.27, 0.3]],
-    bodySide(0.3, 0.72, 1.04, 0.85, hw, 0.85), PAINT, (i) => (i === 11 ? null : PAINT));
-  L.extrude([[-1.12, 1.02], [-0.92, 1.44], [-0.74, 1.67], [-0.46, 1.79], [1.18, 1.82], [1.58, 1.74], [1.8, 1.5], [1.9, 1.04]],
-    taper(0.84, 0.72, 1.02, 1.82), PAINT, (i) => [GLASS, GLASS, PAINT, PAINT, PAINT, GLASS, PAINT, null][i], { inset: 0.075, col: GLASS });
-  L.box(-0.25, 1.8, -0.56, 0.25, 1.93, -0.34, TAXI_SIGN);
-  for (const z of [-1.42, 1.48]) for (const x of [-0.81, 0.81]) L.wheel(x, z, 0.37, 0.23);
-  carDetails(L, -2.3, 2.3, hw, 0.72, { roundLamps: 0.115, lampX: 0.62, grille: 0.26 });
+  const hw = 0.875;
+  // body behind the bonnet: sill to waist, rounded tail
+  L.extrude([[-1.02, 0.32], [-1.02, 1.03], [1.92, 1.05], [2.16, 1.0], [2.27, 0.88], [2.3, 0.62], [2.27, 0.32]],
+    bodySide(0.32, 0.74, 1.05, 0.83, hw, 0.84), PAINT, (i) => (i === 6 || i === 0 ? null : PAINT));
+  // the bonnet between the wings, rounding down to the grille
+  L.extrude([[-2.24, 0.34], [-2.27, 0.62], [-2.22, 0.82], [-2.08, 0.92], [-1.7, 0.98], [-1.02, 1.03], [-1.02, 0.34]],
+    () => 0.56, PAINT, (i) => (i === 6 || i === 5 ? null : PAINT));
+  // swelling front wings with the headlamps at their noses (a long rounded mudguard over each wheel)
+  for (const s of [1, -1]) {
+    L.ball(s * 0.7, 0.72, -1.55, 0.19, 0.27, 0.72, PAINT, 10, 5);
+    L.box(s * 0.56, 0.34, -2.1, s * 0.87, 0.6, -1.0, PAINT);
+    // chrome-ringed round headlamp, a small round indicator below
+    L.ball(s * 0.69, 0.79, -2.2, 0.135, 0.135, 0.06, CHROME, 10, 3);
+    L.ball(s * 0.69, 0.79, -2.245, 0.112, 0.112, 0.04, LAMP, 10, 3);
+    L.ball(s * 0.69, 0.55, -2.17, 0.045, 0.045, 0.03, AMBER, 8, 3);
+    // a black arch shadow over each wheel and wing mirrors on the doors
+    L.box(s * 0.872, 0.32, -1.92, s * 0.885, 0.7, -0.96, BLACK_TRIM);
+    L.box(s * 0.872, 0.32, 1.06, s * 0.885, 0.72, 1.9, BLACK_TRIM);
+    L.box(s * 0.86, 1.08, -0.86, s * 1.0, 1.2, -0.76, BLACK_TRIM);
+  }
+  // tall upright cabin with a high domed roof: windscreen, roof, rear window
+  L.extrude([[-1.02, 1.03], [-0.9, 1.45], [-0.8, 1.64], [-0.6, 1.77], [-0.3, 1.83], [1.3, 1.84], [1.66, 1.77], [1.88, 1.56], [1.96, 1.05]],
+    taper(0.84, 0.74, 1.03, 1.84), PAINT, (i) => [GLASS, PAINT, PAINT, PAINT, PAINT, PAINT, PAINT, GLASS, null][i], { inset: 0.085, col: GLASS });
+  // window pillars between the front door, the rear door and the rear quarter (painted, over the glass)
+  for (const s of [1, -1]) for (const z of [-0.12, 0.98]) L.box(s * 0.76, 1.08, z - 0.06, s * 0.83, 1.74, z + 0.06, PAINT);
+  for (const s of [1, -1]) {
+    // door seams and chrome handles: the front door, and the rear door (hinged at its back edge)
+    for (const z of [-0.98, -0.12, 0.98]) L.box(s * 0.874, 0.36, z - 0.008, s * 0.886, 1.04, z + 0.008, BLACK_TRIM);
+    for (const z of [-0.26, 0.84]) L.box(s * 0.874, 0.93, z - 0.07, s * 0.89, 0.96, z + 0.07, CHROME);
+    L.box(s * 0.865, 0.36, -0.98, s * 0.885, 0.42, 1.95, CHROME); // sill trim
+  }
+  // upright chrome grille with dark slats, chrome bumpers, number plates (white front, yellow rear)
+  L.box(-0.3, 0.44, -2.29, 0.3, 0.8, -2.24, CHROME);
+  for (let k = 0; k < 4; k++) L.box(-0.26, 0.49 + k * 0.08, -2.3, 0.26, 0.52 + k * 0.08, -2.285, BLACK_TRIM);
+  L.box(-hw + 0.04, 0.28, -2.32, hw - 0.04, 0.37, -2.24, CHROME);
+  L.box(-hw + 0.06, 0.28, 2.27, hw - 0.06, 0.37, 2.33, CHROME);
+  L.box(-0.26, 0.39, -2.345, 0.26, 0.5, -2.33, PLATE);
+  L.box(-0.26, 0.48, 2.3, 0.26, 0.59, 2.315, PLATE_REAR);
+  for (const s of [1, -1]) {
+    L.box(s * 0.64, 0.6, 2.24, s * 0.8, 0.9, 2.3, TAIL);
+    L.box(s * 0.64, 0.52, 2.24, s * 0.8, 0.6, 2.3, AMBER);
+  }
+  // the amber TAXI roof sign, with dark letters on its front
+  L.box(-0.3, 1.83, -0.64, 0.3, 1.99, -0.38, TAXI_SIGN);
+  L.box(-0.32, 1.83, -0.66, 0.32, 1.85, -0.36, BLACK_TRIM);
+  taxiLetters(L, -0.645, -1); // on the front of the sign (the back is plain, as on many cabs)
+  for (const z of [-1.47, 1.5]) for (const x of [-0.8, 0.8]) L.wheel(x, z, 0.36, 0.22, 12);
   return L.build();
+}
+
+/** T A X I in dark strokes on a sign face at z = zf, readable from the side `dir` faces (−1 front, +1 back). */
+function taxiLetters(L: LifeBuilder, zf: number, dir: number): void {
+  const t = 0.022, y0 = 1.865, h = 0.09, w = 0.07, gap = 0.035;
+  const z0 = zf + dir * 0.004, z1 = zf + dir * 0.012;
+  const zz: [number, number] = dir < 0 ? [z1, z0] : [z0, z1];
+  // letters run left to right as seen by the viewer: from the front (looking +z) the viewer's left is +x
+  const xs = (k: number) => -((4 * w + 3 * gap) / 2) + k * (w + gap);
+  const X = (u: number) => (dir < 0 ? -u : u);
+  const bar = (u0: number, v0: number, u1: number, v1: number) => {
+    const a = X(u0), b = X(u1);
+    L.box(Math.min(a, b), y0 + v0, zz[0], Math.max(a, b), y0 + v1, zz[1], LETTER);
+  };
+  const diag = (u0: number, v0: number, u1: number, v1: number) => {
+    const n = 3;
+    for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, m = (i + 0.5) / n; bar(u0 + (u1 - u0) * m - t / 2, v0 + (v1 - v0) * a, u0 + (u1 - u0) * m + t / 2, v0 + (v1 - v0) * b); }
+  };
+  let u = xs(0); bar(u, h - t, u + w, h); bar(u + w / 2 - t / 2, 0, u + w / 2 + t / 2, h); // T
+  u = xs(1); diag(u, 0, u + w / 2, h); diag(u + w, 0, u + w / 2, h); bar(u + w * 0.25, h * 0.38, u + w * 0.75, h * 0.38 + t); // A
+  u = xs(2); diag(u, 0, u + w, h); diag(u + w, 0, u, h); // X
+  u = xs(3); bar(u + w / 2 - t / 2, 0, u + w / 2 + t / 2, h); // I
 }
 
 /** Small rear-engined sports coupé: low nose, raised round lamps, long sloping fastback. 4.5 m long. */

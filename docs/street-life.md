@@ -7,7 +7,7 @@ Chelsea Explorer's streets now have moving traffic and people. Cars drive on the
 ## What is in it
 
 - **Cars (72):** three original, generic designs, built procedurally. None uses a brand logo or copies a production car's exact design.
-  - A London-style black cab: tall domed cabin with a lit roof sign. Most are black, with a few in other colours.
+  - A London black cab: tall upright cabin with a high domed roof, a long rounded bonnet between swelling front wings, big round headlamps in chrome rings, an upright chrome grille, chrome bumpers, separate front and rear doors with chrome handles, a white front and yellow rear number plate, and the amber TAXI roof sign with the word lettered on it. Nine in ten are black; the rest are silver, maroon or dark blue. It's generic: no maker's badge and not a copy of one production model.
   - A rear-engined sports coupé: fastback roof and rounded front wings.
   - A small retro hatchback with a contrasting white roof.
 - **Pedestrians (130):** adults, people in dresses, seniors with walking sticks and children. Skin tones, hair (including grey) and clothes vary. Each walks at its own pace and stride, and some pause along the way.
@@ -27,7 +27,7 @@ In the miniature, the traffic and people are visible on the tabletop model.
 
 ## How it is built
 
-- `src/life/models.ts` holds the procedural models: low-polygon cars, people and dogs, each with 100–530 triangles.
+- `src/life/models.ts` holds the procedural models: low-polygon cars, people and dogs, each with 100–1,200 triangles (the cab is the most detailed).
 - `src/life/sim.ts` holds the simulation.
   - It turns the map's roads into left-hand lanes and the pavements, footways and squares into walks.
   - On the rebuilt King's Road and Sloane Street corridors, lanes are snapped onto the modelled carriageway so cars do not disappear into the raised pavement.
