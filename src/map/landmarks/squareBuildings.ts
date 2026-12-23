@@ -3,6 +3,7 @@
 // come from the RBKC Sloane Square Conservation Area Appraisal (2017), Historic England list entries
 // and openly licensed photographs (see docs/square-buildings.md for the inventory, references and
 // confidence of each frontage). Heights not given by a source are estimates from photographs.
+import { setFasciaBuilding } from './shopSigns';
 import { MeshBuilder, hex, shade, type RGB } from '../../engine/geometry';
 import { F, K, chimney, edgesOf, latheAt, prismAt, toPts, turret, type Front, type Pt } from './facadeKit';
 
@@ -744,7 +745,9 @@ export function buildSquareBuildings(b: MeshBuilder, buildings: SquareBuildingFo
     if (!fn) continue;
     const before = b.vertexCount;
     const others = all.filter((o) => o.id !== bl.id && near(o, bl)).map((o) => o.rings[0]);
+    setFasciaBuilding(bl.id);
     fn({ b, bl, roofs: roofs[bl.id] ?? {}, centre, signs, others });
+    setFasciaBuilding(null);
     const tkey = cor ?? bl.custom!;
     triangles[tkey] = (triangles[tkey] ?? 0) + (b.vertexCount - before) / 3;
     built.push(bl.id);
@@ -755,17 +758,31 @@ export function buildSquareBuildings(b: MeshBuilder, buildings: SquareBuildingFo
 /** Packs the sign quads into one atlas canvas and textured mesh data (browser only). */
 export function squareSignDecal(signs: SignQuad[]): { canvas: HTMLCanvasElement; data: Float32Array } | null {
   if (!signs.length) return null;
-  const W = 1024, RH = 64;
+  // shelf-packed atlas: signs side by side in rows of RH pixels, rows stacked (kept within 4096 px)
+  const W = 2048;
+  const widthOf = (s: SignQuad, rh: number) => {
+    const [p0, p1, , p3] = s.corners;
+    const wm = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), hm = Math.hypot(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]) || 0.5;
+    return Math.min(1024, Math.max(64, Math.round((rh * wm) / hm)));
+  };
+  const pack = (rh: number) => {
+    const at: { x: number; y: number; pw: number }[] = [];
+    let x = 0, y = 0;
+    for (const s of signs) { const pw = widthOf(s, rh); if (x + pw > W) { x = 0; y += rh; } at.push({ x, y, pw }); x += pw + 2; }
+    return { at, h: y + rh };
+  };
+  let RH = 64, layout = pack(RH);
+  while (layout.h > 4096 && RH > 24) { RH -= 8; layout = pack(RH); }
   const canvas = document.createElement('canvas');
   canvas.width = W;
-  canvas.height = RH * signs.length;
+  canvas.height = layout.h;
   const g = canvas.getContext('2d')!;
   const data: number[] = [];
   signs.forEach((s, i) => {
-    const y = i * RH;
-    const [p0, p1, , p3] = s.corners;
-    const wm = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), hm = Math.hypot(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]) || 0.5;
-    const pw = Math.min(W, Math.max(64, Math.round((RH * wm) / hm)));
+    const { x: ox, y, pw } = layout.at[i];
+    g.save();
+    g.translate(ox, 0);
+    g.beginPath(); g.rect(0, y, pw, RH); g.clip();
     g.fillStyle = s.bg;
     g.fillRect(0, y, pw, RH);
     g.fillStyle = s.fg;
@@ -791,10 +808,11 @@ export function squareSignDecal(signs: SignQuad[]): { canvas: HTMLCanvasElement;
       const cw = (g.measureText(s.text).width * (s.spacing ?? 1)) / chars.length;
       chars.forEach((ch, k) => g.fillText(ch, pw / 2 + (k - (chars.length - 1) / 2) * cw, y + RH * 0.54));
     } else g.fillText(s.text, pw / 2, y + RH * 0.54);
-    const u1 = pw / W, v0 = y / canvas.height, v1 = (y + RH) / canvas.height;
+    g.restore();
+    const u0 = (ox + 0.5) / W, u1 = (ox + pw - 0.5) / W, v0 = (y + 0.5) / canvas.height, v1 = (y + RH - 0.5) / canvas.height;
     const [a, b2, cq, d] = s.corners;
-    data.push(a[0], a[1], a[2], 0, v1, b2[0], b2[1], b2[2], u1, v1, cq[0], cq[1], cq[2], u1, v0);
-    data.push(a[0], a[1], a[2], 0, v1, cq[0], cq[1], cq[2], u1, v0, d[0], d[1], d[2], 0, v0);
+    data.push(a[0], a[1], a[2], u0, v1, b2[0], b2[1], b2[2], u1, v1, cq[0], cq[1], cq[2], u1, v0);
+    data.push(a[0], a[1], a[2], u0, v1, cq[0], cq[1], cq[2], u1, v0, d[0], d[1], d[2], u0, v0);
   });
   return { canvas, data: new Float32Array(data) };
 }

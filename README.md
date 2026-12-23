@@ -22,6 +22,10 @@ Shortcuts: **P** take a postcard, **C** postcards, **H** hide or show the interf
 
 Chelsea Explorer can be packaged as an immersive Meta Quest app: a WebXR PWA wrapped with Meta's Bubblewrap CLI. Launched from the headset's library, it goes straight into VR. A signed **test** APK is built by the *Quest package (APK)* workflow. Before it can be installed and launched, the web changes must be live and a Digital Asset Links file must be served at `https://vrmaria27.github.io/.well-known/assetlinks.json`. See [docs/quest-app.md](docs/quest-app.md) for the build, install and acceptance-test guide, and [docs/early-access-readiness.md](docs/early-access-readiness.md) for the Store.
 
+## Shop names
+
+214 of the 221 named shops, cafés and restaurants that OpenStreetMap records on the map are lettered on their shop fronts. On the rebuilt streets the names go on the modelled fascias; elsewhere they go on a fascia board. The lettering is plain, without logos. See [docs/shops.md](docs/shops.md) for the full list and how up to date it is.
+
 ## Vardo
 
 The circular restaurant pavilion in Duke of York Square is shown on a fine day. Its glass walls are lowered into the floor, the roof garden is lush with planting spilling over the parapet, and a terrace of tables, parasols and diners faces the square. See [docs/vardo.md](docs/vardo.md).

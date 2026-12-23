@@ -1,5 +1,6 @@
 // The geographically grounded map, built from the bundled OpenStreetMap extract
 // (src/map/osm/chelsea-osm.json, produced by scripts/osm/process.mjs). No runtime requests.
+import { clearFascias, shopSigns, type ShopData } from './landmarks/shopSigns';
 import data from './osm/chelsea-osm.json';
 import './materialTags';
 import type { MapLabelDef, SceneMap } from './types';
@@ -287,6 +288,7 @@ function buildPlinth(): MeshBuilder {
 
 function buildStatic(): MeshBuilder {
   const b = new MeshBuilder();
+  clearFascias();
   const H = HALF;
   // Pavement-coloured ground (the plinth below it is drawn separately)
   b.box(-H, -1.5, -H, H, Y.ground, H, P.pavement);
@@ -370,6 +372,13 @@ function buildStatic(): MeshBuilder {
     krStats.pavement = krStats['kr.pavement'] ?? 0; krStats.furniture = krStats['kr.furniture'] ?? 0;
   }
   // Trees in gardens and greens are planted by the greenery module (nature layers), not here
+  // shop names on the fascias (and boards on plainer buildings): after every shopfront has been built
+  const shops = (OSM as unknown as { shops?: ShopData[] }).shops ?? [];
+  if (shops.length) {
+    const corridorsNow = allCorridors();
+    const onCorridor = (x: number, z: number) => corridorsNow.some((c) => { const q = corNear(c, x, z); return q.s >= c.sStart && q.s <= c.sEnd && q.d < c.roadW / 2 + (c.paveW ?? 4) + 1; });
+    squareSigns = squareSigns.concat(shopSigns({ shops, buildings: OSM.buildings, roads: OSM.roads, existing: squareSigns.map((x) => x.text), groundY: (x, z) => (onCorridor(x, z) ? CORRIDOR_PAVE : 0.3), half: HALF }));
+  }
   return b;
 }
 

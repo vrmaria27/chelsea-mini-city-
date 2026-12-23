@@ -5,6 +5,7 @@
 // Depth comes from geometry (projecting bays, surrounds, cornices, balconies, gables); window glass sits
 // just in front of the wall with projecting surrounds, which reads as a recess at tabletop scale without
 // cutting the wall. All dimensions are map metres.
+import { registerFascia } from './shopSigns';
 import { MeshBuilder, hex, shade, type RGB } from '../../engine/geometry';
 
 export type Pt = [number, number];
@@ -312,6 +313,7 @@ export class F {
     for (let i = 0; i < bays; i++) { const uc = u0 + (i + 0.5) * bw; this.box(uc - 0.04, uc + 0.04, y + 0.55, y + h - fh, 0.01, 0.06, K.black, false, false); this.box(u0 + i * bw, u0 + (i + 1) * bw, y + h - fh - 0.85, y + h - fh - 0.8, 0.01, 0.05, K.black, false, false); }
     if (o.door != null) this.wall(o.door - 0.55, o.door + 0.55, y, y + 2.6, K.black, 0.03);
     this.box(u0 - 0.1, u1 + 0.1, y + h - fh, y + h, 0, 0.3, o.fascia, true);
+    if (u1 - u0 > 1.4 && fh >= 0.45) registerFascia([this.P(u0 + 0.05, y + h - fh + 0.07, 0.305), this.P(u1 - 0.05, y + h - fh + 0.07, 0.305), this.P(u1 - 0.05, y + h - 0.07, 0.305), this.P(u0 + 0.05, y + h - 0.07, 0.305)], o.fascia);
   }
 }
 

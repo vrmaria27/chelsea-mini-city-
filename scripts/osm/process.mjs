@@ -1117,11 +1117,43 @@ const looseTrees = [];
   report.looseTrees = looseTrees.length;
 }
 
+// ---- Named shops, cafés, restaurants and pubs (OSM shop=*, amenity=…) for the shop-front signs
+const SHOP_AMENITIES = new Set(['cafe', 'restaurant', 'bar', 'pub', 'fast_food', 'ice_cream', 'bank', 'pharmacy', 'bureau_de_change']);
+const shops = [];
+{
+  const seen = new Set();
+  for (const f of readdirSync('data/osm').filter((n) => n.endsWith('.json')).sort()) {
+    let els;
+    try { els = JSON.parse(readFileSync(`data/osm/${f}`, 'utf8')).elements ?? []; } catch { continue; }
+    const nodeById = new Map(els.filter((e) => e.type === 'node').map((e) => [e.id, e]));
+    for (const e of els) {
+      const t = e.tags ?? {};
+      const kind = t.shop ?? (SHOP_AMENITIES.has(t.amenity) ? t.amenity : null) ?? (t.craft ? `craft:${t.craft}` : null);
+      if (!kind || !t.name || kind === 'vacant' || t.disused === 'yes' || t['disused:shop']) continue;
+      const key = `${e.type}/${e.id}`;
+      if (seen.has(key)) continue;
+      let lat, lon;
+      if (e.type === 'node') { lat = e.lat; lon = e.lon; }
+      else if (e.center) { lat = e.center.lat; lon = e.center.lon; }
+      else if (e.geometry?.length) { lat = e.geometry.reduce((m, g) => m + g.lat, 0) / e.geometry.length; lon = e.geometry.reduce((m, g) => m + g.lon, 0) / e.geometry.length; }
+      else if (e.nodes?.length) { const ns = e.nodes.map((n) => nodeById.get(n)).filter(Boolean); if (!ns.length) continue; lat = ns.reduce((m, g) => m + g.lat, 0) / ns.length; lon = ns.reduce((m, g) => m + g.lon, 0) / ns.length; }
+      else continue;
+      seen.add(key);
+      const p = P({ lat, lon });
+      if (Math.abs(p[0]) > HALF - 1 || Math.abs(p[1]) > HALF - 1) continue;
+      shops.push({ osm: key, name: t.name, kind, x: round1(p[0]), z: round1(p[1]), street: t['addr:street'] ?? null, num: t['addr:housenumber'] ?? null, brand: t.brand ?? null });
+    }
+  }
+  shops.sort((a, b) => a.osm.localeCompare(b.osm));
+  report.shops = shops.length;
+}
+
 const formerSiteIds = new Set(plots.flatMap((p) => p.replaces));
 const out = {
   kr,
   corridors,
   trees: looseTrees,
+  shops,
   meta: {
     mapId: MAP_ID,
     mapVersion: MAP_VERSION,
