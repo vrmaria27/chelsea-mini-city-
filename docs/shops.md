@@ -1,6 +1,6 @@
 # Shop names
 
-Every named shop, café, restaurant, pub, bank and pharmacy that OpenStreetMap records within the map is lettered on its shop front: 214 of 221. Names are in plain painted lettering (sans-serif, or serif for restaurants, cafés, pubs, jewellers and similar), not the shops' logos or house typefaces.
+Every named shop, café, restaurant, pub, bank and pharmacy that OpenStreetMap records within the map is lettered on its shop front: 215 of 221. Names are in plain painted lettering (sans-serif, or serif for restaurants, cafés, pubs, jewellers and similar), not the shops' logos or house typefaces.
 
 ![King's Road](shops/boots.jpg)
 ![Rixo on King's Road](shops/rixo.jpg)
@@ -9,9 +9,19 @@ Every named shop, café, restaurant, pub, bank and pharmacy that OpenStreetMap r
 
 ## How names are placed
 
-1. **On modelled fascias (151):** on the rebuilt streets (King's Road, Sloane Street, Lower Sloane Street and the side streets), each shop unit records its fascia as it is built. A shop goes on the nearest fascia of the building OpenStreetMap places it in, with one name per fascia. Colours follow the fascia: cream or gilt lettering on dark fascias, near-black on light ones. Fascias with no mapped shop stay blank.
-2. **On fascia boards (63):** shops in buildings without a modelled shopfront (Duke of York Square's arcades, the plainer back streets) get a painted board on the building's street-facing wall, above the ground floor, centred on the shop's mapped position.
-3. **Not shown (7):** names already lettered by a landmark model (Côte, Colbert, Lloyds Bank, Vardo, the Saatchi Gallery's brasserie), plus Sloane Square station's ticket office and the King's Walk mall entrance, which have no street wall to letter.
+1. **On modelled fascias (188):** on the rebuilt streets (King's Road, Sloane Street, Lower Sloane Street and the side streets) and Duke of York Square, each shop unit records its fascia as it is built. A shop goes on the nearest fascia of the building OpenStreetMap places it in, with one name per fascia. Colours follow the fascia: cream or gilt lettering on dark fascias, near-black on light ones. Fascias with no mapped shop stay blank.
+2. **On fascia boards (27):** shops in buildings without a modelled shopfront (the plainer back streets, a few Duke of York Square units) get a painted board on the building's street-facing wall, above the ground floor, centred on the shop's mapped position.
+3. **Not shown (6):** names already lettered by a landmark model (Côte, Colbert, Lloyds Bank, Vardo, the Saatchi Gallery's brasserie), plus Sloane Square station's ticket office.
+
+### Duke of York Square
+
+Each shop is lettered on its own unit, in the style of its building:
+- **The main retail block** (A.P.C., Aesop, Space NK, COS, Taschen…): dark lettering in the white stone frieze above each window.
+- **Queripel House's restaurant arches** (Polpo, Manicomio, Richard Ward): gilt lettering across the glass below the fanlight.
+- **The converted barrack ranges and pavilions on the lanes** (Joseph, Sunspel, Monica Vinader, Free People, OSKA, Dermalogica…): black fascias above the glazing.
+- **The Chelsea Grocer:** dark lettering on the stone band.
+
+The precinct's pedestrian lanes between the shop ranges (OSM highway=pedestrian, "Duke of York Square") are now walkable at street level, so every front can be visited.
 
 ## Accuracy
 
@@ -60,7 +70,7 @@ Every named shop, café, restaurant, pub, bank and pharmacy that OpenStreetMap r
 | 38-42 | Lululemon | clothes | fascia |
 | 43 | Vision Express | optician | fascia |
 | 45 | itsu | fast food | fascia |
-| 49 | McDonald's | fast food | board |
+| 49 | McDonald's | fast food | fascia |
 | 52 | Caffè Concerto | restaurant | fascia |
 | 53 | Cop It | clothes | fascia |
 | 54 | Kiehl's | cosmetics | fascia |
@@ -76,16 +86,16 @@ Every named shop, café, restaurant, pub, bank and pharmacy that OpenStreetMap r
 | 69 | Knoops | chocolate | fascia |
 | 71 | Venchi Chocolate and Gelato | chocolate | fascia |
 | 72 | & Other Stories | clothes | fascia |
-| 73 | Holland & Barrett | health food | board |
+| 73 | Holland & Barrett | health food | fascia |
 | 74 | Moscot | optician | fascia |
-| 77/79 | EE | mobile phone | board |
-| 77 | Benihana | restaurant | board |
+| 77/79 | EE | mobile phone | fascia |
+| 77 | Benihana | restaurant | fascia |
 | 83 | Revital | health food | board |
 | 85 | Marks & Spencer | department store | board |
 | 88 | Sunglass Hut | optician | fascia |
 | 96 | T2 | tea | fascia |
 | 110-112 | Peloton | sports | fascia |
-| 120 | Whole Foods Market | supermarket | board |
+| 120 | Whole Foods Market | supermarket | fascia |
 | 124a | Scribbler | gift | board |
 | 124b | Ryman | stationery | fascia |
 | 124c | Sassoon Hair Salon | hairdresser | fascia |
@@ -103,36 +113,36 @@ Every named shop, café, restaurant, pub, bank and pharmacy that OpenStreetMap r
 
 | No. | Name | Type | Shown |
 |---|---|---|---|
-| 2-5 | The Chelsea Grocer | supermarket | board |
+| 2-5 | The Chelsea Grocer | supermarket | fascia |
 | 9 | Vardo | restaurant | not shown |
 | 9 | Jigsaw | clothes | board |
-| 11-13 | De Fursac | clothes | board |
-| 12 | Taschen | books | board |
-| 14,17 | AllSaints | clothes | board |
-| 15 | Bluemint | clothes | board |
-| 18-21 | Vuori | clothes | board |
-| 19 | COS | clothes | board |
-| 20 | A.P.C. | clothes | board |
-| 22 | Aesop | cosmetics | board |
-| 27 | Space NK | cosmetics | board |
-| 31 | Trilogy | clothes | board |
-| 33 | OSKA | clothes | board |
-| 34 | Dubarry of Ireland | clothes | board |
-| 37 | Dermalogica | cosmetics | board |
-| 38-39 | Free People | clothes | board |
-| 40 | Hayley Menzies | clothes | board |
-| 41 | Miista | shoes | board |
+| 11-13 | De Fursac | clothes | fascia |
+| 12 | Taschen | books | fascia |
+| 14,17 | AllSaints | clothes | fascia |
+| 15 | Bluemint | clothes | fascia |
+| 18-21 | Vuori | clothes | fascia |
+| 19 | COS | clothes | fascia |
+| 20 | A.P.C. | clothes | fascia |
+| 22 | Aesop | cosmetics | fascia |
+| 27 | Space NK | cosmetics | fascia |
+| 31 | Trilogy | clothes | fascia |
+| 33 | OSKA | clothes | fascia |
+| 34 | Dubarry of Ireland | clothes | fascia |
+| 37 | Dermalogica | cosmetics | fascia |
+| 38-39 | Free People | clothes | fascia |
+| 40 | Hayley Menzies | clothes | fascia |
+| 41 | Miista | shoes | fascia |
 | 45 | Jacques Flowers | florist | fascia |
-| 50 | Franchetti Bond | clothes | board |
-| 52 | Ortigia Sicilia | cosmetics | board |
-| 53 | Comptoir Libanais | restaurant | board |
-| 55 | The Black Penny | cafe | board |
-| 71-72 | Monica Vinader | jewelry | board |
-| 73 | Sunspel | clothes | board |
-| 76 | Joseph | clothes | board |
-| 81 | Polpo | restaurant | board |
-| 82 | Richard Ward | hairdresser | board |
-| 83-85 | Manicomio | restaurant | board |
+| 50 | Franchetti Bond | clothes | fascia |
+| 52 | Ortigia Sicilia | cosmetics | fascia |
+| 53 | Comptoir Libanais | restaurant | fascia |
+| 55 | The Black Penny | cafe | fascia |
+| 71-72 | Monica Vinader | jewelry | fascia |
+| 73 | Sunspel | clothes | fascia |
+| 76 | Joseph | clothes | fascia |
+| 81 | Polpo | restaurant | fascia |
+| 82 | Richard Ward | hairdresser | fascia |
+| 83-85 | Manicomio | restaurant | fascia |
 | 90 | Saatchi Gallery Bar & Brasserie | restaurant | not shown |
 |  | Zara | clothes | board |
 
@@ -168,8 +178,8 @@ Every named shop, café, restaurant, pub, bank and pharmacy that OpenStreetMap r
 
 | No. | Name | Type | Shown |
 |---|---|---|---|
-| 129 | Escada | clothes | board |
-| 134 | Saloni | clothes | board |
+| 129 | Escada | clothes | fascia |
+| 134 | Saloni | clothes | fascia |
 | 147 | Cassandra Goad | jewelry | fascia |
 | 148 | Bee Goddess | jewelry | fascia |
 | 149b | Andrews Pharmacy | pharmacy | fascia |
@@ -215,17 +225,17 @@ Every named shop, café, restaurant, pub, bank and pharmacy that OpenStreetMap r
 |  | Rixo | clothes | fascia |
 |  | HSBC UK | bank | fascia |
 |  | NatWest | bank | board |
-|  | Beeboon | clothes | board |
+|  | Beeboon | clothes | fascia |
 |  | Bagista | fashion accessories | board |
 |  | Chloé's Nail Spa | beauty | board |
 |  | YMCA | charity | board |
-|  | Cool Creative Chelsea | hairdresser | board |
+|  | Cool Creative Chelsea | hairdresser | fascia |
 |  | Rag & Bone | clothes | board |
 |  | Dexters | kiosk | board |
 |  | Knight Franck | florist | fascia |
 |  | Buns From Home | pastry | board |
 |  | Ticket Office | ticket | not shown |
-|  | Kings Walk Shopping Mall | mall | not shown |
+|  | Kings Walk Shopping Mall | mall | board |
 
 ### King’s Road (15)
 
@@ -328,7 +338,7 @@ Every named shop, café, restaurant, pub, bank and pharmacy that OpenStreetMap r
 
 | No. | Name | Type | Shown |
 |---|---|---|---|
-| unit G2 | Chelsea Phone Doctor | mobile phone | board |
+| unit G2 | Chelsea Phone Doctor | mobile phone | fascia |
 
 ### Cadogan Street (1)
 

@@ -58,6 +58,8 @@ export interface NavData { roads: NavRoad[]; areas: NavArea[]; buildings: NavBui
 
 /** The Duke of York Square plaza areas (OSM ids) that are public paved space. */
 export const DOY_PLAZA_AREAS = ['w5318345', 'w900260769'];
+/** How far either side of a Duke of York Square lane's edge is walkable (to the shop fronts). */
+const DOY_LANE_M = 6;
 /** Zone margin around Duke of York Square's paved areas (takes in the King's Road pavement). */
 export const DOY_ZONE_M = 5;
 export const DOY_GROUND = 0.32;
@@ -154,6 +156,8 @@ export class NavField {
   private basin: number[];
   /** Duke of York Square paved rings (plaza areas + forecourt) and its obstacles. */
   private doyRings: number[][] = [];
+  /** Duke of York Square's pedestrian lanes between the shop ranges (OSM highway=pedestrian, public). */
+  private doyLanes: { a: [number, number]; b: [number, number]; r: number }[] = [];
   private doyObstacles: { x: number; z: number; r: number; kind: NavClass }[] = [];
   private doyLines: { pts: number[]; r: number; kind: NavClass }[] = [];
   private doyBoxes: { x: number; z: number; u: [number, number]; hu: number; hv: number; kind: NavClass }[] = [];
@@ -242,8 +246,13 @@ export class NavField {
         const k = r.findIndex((_, i) => i % 2 === 0 && Math.hypot(r[i] - 95.1, r[i + 1] - 93.8) < 1.5);
         if (k >= 2) this.doyLines.push({ pts: [r[k - 2], r[k - 1], r[k], r[k + 1]], r: 1.9, kind: 'garden' });
       }
+      // the precinct's pedestrian lanes, walkable up to the shop fronts on either side
+      for (const r of data.roads) {
+        if (r.cls !== 'pedestrian' || r.name !== 'Duke of York Square') continue;
+        for (let i = 0; i + 3 < r.pts.length; i += 2) this.doyLanes.push({ a: [r.pts[i], r.pts[i + 1]], b: [r.pts[i + 2], r.pts[i + 3]], r: r.w / 2 + DOY_LANE_M });
+      }
       if (this.doyRings.length) {
-        const all = this.doyRings.flat();
+        const all = this.doyRings.flat().concat(this.doyLanes.flatMap((l) => [l.a[0], l.a[1], l.b[0], l.b[1]]));
         const xs = all.filter((_, i) => i % 2 === 0), zs = all.filter((_, i) => i % 2 === 1);
         (this as { doyBounds: NavField['doyBounds'] }).doyBounds = { minX: Math.min(...xs) - DOY_ZONE_M, maxX: Math.max(...xs) + DOY_ZONE_M, minZ: Math.min(...zs) - DOY_ZONE_M, maxZ: Math.max(...zs) + DOY_ZONE_M };
       }
@@ -294,7 +303,16 @@ export class NavField {
 
   /** Inside one of Duke of York Square's paved public areas (plaza or forecourt). */
   inDoy(x: number, z: number): boolean {
-    return this.doyRings.some((r) => pointInRing(x, z, r));
+    return this.doyRings.some((r) => pointInRing(x, z, r)) || this.inDoyLane(x, z);
+  }
+
+  private inDoyLane(x: number, z: number): boolean {
+    for (const l of this.doyLanes) {
+      const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], L = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - l.a[0]) * dx + (z - l.a[1]) * dz) / L));
+      if (Math.hypot(x - l.a[0] - t * dx, z - l.a[1] - t * dz) <= l.r) return true;
+    }
+    return false;
   }
 
   private inDoyZone(x: number, z: number): boolean {

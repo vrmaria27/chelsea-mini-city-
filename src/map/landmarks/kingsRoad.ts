@@ -526,6 +526,9 @@ function groundFloor(fr: F, u0: number, u1: number, y0: number, y1: number, spec
     const n = Math.max(1, Math.round((u1 - u0) / 3));
     for (let i = 0; i <= n; i++) { const u = u0 + ((u1 - u0) * i) / n; fr.box(u - 0.12, u + 0.12, y0, y1 - 0.6, -0.05, 0.08, pil, false, true); }
     for (let i = 0; i < n; i++) if (i % 2 === 0) { const u = u0 + ((u1 - u0) * (i + 0.5)) / n; fr.wall(u - 0.6, u + 0.6, y0, y0 + 2.4, M.frameDark, -0.04); }
+    // a fascia per bay on the band above the glazing (lettered where a shop is mapped)
+    const fcol = g.fascia ? (M as Record<string, RGB>)[g.fascia] ?? M.paintBlack : M.paintBlack;
+    for (let i = 0; i < n; i++) { const a = u0 + ((u1 - u0) * i) / n + 0.16, b = u0 + ((u1 - u0) * (i + 1)) / n - 0.16; if (b - a > 1.4) registerFascia([fr.P(a, y1 - 0.58, 0.126), fr.P(b, y1 - 0.58, 0.126), fr.P(b, y1 - 0.27, 0.126), fr.P(a, y1 - 0.27, 0.126)], fcol); }
   } else if (g.kind === 'arcade' || g.kind === 'stone') {
     const n = g.arches ?? Math.max(1, Math.round((u1 - u0) / 3.4));
     fr.wall(u0, u1, y0, y1, pil);
@@ -536,6 +539,8 @@ function groundFloor(fr: F, u0: number, u1: number, y0: number, y1: number, spec
       if (g.kind === 'arcade') { fr.wall(uc - ow / 2, uc + ow / 2, y0, top - ow / 2, M.shopGlass, 0.02); fr.arch(uc, top - ow / 2, ow / 2, ow / 2, M.shopGlass, 0.02, 8); fr.archRing(uc, top - ow / 2, ow / 2, ow / 2, 0.14, 0.08, shade(pil, 1.05), 8); }
       else fr.wall(uc - ow / 2, uc + ow / 2, y0 + 0.4, top, M.shopGlass, 0.02);
       fr.box(uc - ow / 2 - 0.06, uc + ow / 2 + 0.06, y0, y0 + 0.4, 0, 0.06, shade(pil, 0.9), false, false);
+      // a name board above each arch
+      if (ow > 1.4) registerFascia([fr.P(uc - ow / 2, y1 - 0.44, 0.04), fr.P(uc + ow / 2, y1 - 0.44, 0.04), fr.P(uc + ow / 2, y1 - 0.08, 0.04), fr.P(uc - ow / 2, y1 - 0.08, 0.04)], M.paintBlack);
     }
   } else if (g.kind === 'podium') {
     fr.wall(u0, u1, y0, y1, pil);

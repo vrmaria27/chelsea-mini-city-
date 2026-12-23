@@ -24,7 +24,7 @@ Chelsea Explorer can be packaged as an immersive Meta Quest app: a WebXR PWA wra
 
 ## Shop names
 
-214 of the 221 named shops, cafés and restaurants that OpenStreetMap records on the map are lettered on their shop fronts. On the rebuilt streets the names go on the modelled fascias; elsewhere they go on a fascia board. The lettering is plain, without logos. See [docs/shops.md](docs/shops.md) for the full list and how up to date it is.
+215 of the 221 named shops, cafés and restaurants that OpenStreetMap records on the map are lettered on their shop fronts. On the rebuilt streets and Duke of York Square the names go on the modelled fascias, friezes or restaurant glass; elsewhere they go on a fascia board. Duke of York Square's pedestrian lanes are walkable. The lettering is plain, without logos. See [docs/shops.md](docs/shops.md) for the full list and how up to date it is.
 
 ## Vardo
 
@@ -62,7 +62,7 @@ Postcards remember the light they were taken in. A retake shows the new photo be
 
 Street level covers the best-reconstructed areas:
 - Sloane Square;
-- Duke of York Square, with the Saatchi Gallery forecourt and Vardo's terrace;
+- Duke of York Square, with the Saatchi Gallery forecourt, Vardo's terrace and the shopping lanes;
 - both pavements of King's Road, from Sloane Square to the Markham Square junction;
 - both pavements of Sloane Street, to Cadogan Gardens;
 - both pavements of Lower Sloane Street, to the Pimlico Road junction;

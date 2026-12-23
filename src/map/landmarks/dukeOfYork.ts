@@ -4,6 +4,7 @@
 // openly licensed photographs (see docs/duke-of-york-square.md for the inventory and confidence of each
 // element). Heights not given by a source are estimates scaled from photographs (window bay ≈ 3.4 m).
 // Exhibition banners, markets and seasonal decorations are not part of these models.
+import { registerFascia } from './shopSigns';
 import { MeshBuilder, hex, shade, type RGB } from '../../engine/geometry';
 import { F, chimney, edgesOf, type Front, type Pt } from './facadeKit';
 import { flatLid, partyWall, sign, walls, type Ctx } from './buildingKit';
@@ -531,7 +532,11 @@ function cornerBlock(c: Ctx): void {
     // ground floor: stone with pilasters and shop glazing
     f.box(-0.05, e.len + 0.05, 0, 4.3, 0, 0.18, C.white);
     const nb = Math.max(1, Math.round(e.len / 4.2));
-    for (const uu of bayCentres(0.3, e.len - 0.3, nb)) f.wall(uu - 1.55, uu + 1.55, 0.35, 3.6, C.glass, 0.19);
+    for (const uu of bayCentres(0.3, e.len - 0.3, nb)) {
+      f.wall(uu - 1.55, uu + 1.55, 0.35, 3.6, C.glass, 0.19);
+      // each shop's name in the stone frieze above its window (dark lettering on the white stone)
+      registerFascia([f.P(uu - 1.45, 3.7, 0.335), f.P(uu + 1.45, 3.7, 0.335), f.P(uu + 1.45, 4.2, 0.335), f.P(uu - 1.45, 4.2, 0.335)], C.white);
+    }
     for (let k = 0; k <= nb; k++) { const uu = 0.3 + (k * (e.len - 0.6)) / nb; f.box(uu - 0.3, uu + 0.3, 0, 4.3, 0.18, 0.32, C.white); }
     f.box(-0.08, e.len + 0.08, 4.3, 4.65, 0, 0.36, C.stone, true);
     // brick storeys: pairs of stone-framed windows with Juliet balconies on the first floor
@@ -568,6 +573,8 @@ function queripel(c: Ctx): void {
     for (const uu of bayCentres(0.4, e.len - 0.4, n)) {
       f.window(uu, 0.6, 1.7, 3.0, { frame: C.sash, glass: C.glass, head: 'round', bars: 1, frameW: 0.1 });
       f.archRing(uu, 0.6 + 3.0 - 0.85, 0.94, 0.94, 0.3, 0.06, C.gauged);
+      // restaurant fronts: the name lettered across the glass below the fanlight
+      registerFascia([f.P(uu - 0.78, 2.2, 0.16), f.P(uu + 0.78, 2.2, 0.16), f.P(uu + 0.78, 2.6, 0.16), f.P(uu - 0.78, 2.6, 0.16)], C.glass);
       for (let s = 1; s < storeys; s++) {
         const y0 = 4.35 + (s - 1) * 3.2 + 0.75;
         if (y0 + 1.6 > E - 0.3) break;
@@ -610,6 +617,7 @@ function grocer(c: Ctx): void {
     const f = new F(c.b, e);
     f.box(-0.02, e.len + 0.02, 0, 0.45, 0, 0.08, C.stoneShade);
     f.box(-0.02, e.len + 0.02, 3.8, 4.1, 0, 0.12, C.stone);
+    if (e.len > 6) registerFascia([f.P(e.len / 2 - 2.6, 3.82, 0.125), f.P(e.len / 2 + 2.6, 3.82, 0.125), f.P(e.len / 2 + 2.6, 4.08, 0.125), f.P(e.len / 2 - 2.6, 4.08, 0.125)], C.stone);
     f.box(-0.05, e.len + 0.05, E - 0.3, E, 0, 0.32, C.stone, true);
     f.box(-0.05, e.len + 0.05, E, top, -0.02, 0.1, C.stone);
     const n = Math.floor((e.len - 0.6) / 3.3);
