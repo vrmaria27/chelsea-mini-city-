@@ -6,6 +6,7 @@
 // frontage (and a short return where a corner faces a side street) gets its façade; party walls and
 // backs stay plain; roofs follow the configuration. Shared components (windows, shopfronts, cornices)
 // repeat only where the buildings genuinely share them. All dimensions are map metres.
+import { registerFascia } from './shopSigns';
 import { MeshBuilder, hex, shade, type RGB } from '../../engine/geometry';
 import { F, chimney, edgesOf, mergeFronts, type Front, type Pt } from './facadeKit';
 import { flatLid, partyWall, slopedRoof, type Ctx, type SignQuad } from './buildingKit';
@@ -302,8 +303,9 @@ function shopUnit(fr: F, u0: number, u1: number, y0: number, y1: number, g: Grou
     const nm = Math.max(0, Math.round((b - a) / 1.6) - 1);
     for (let k = 1; k <= nm; k++) { const u = a + ((b - a) * k) / (nm + 1); fr.wall(u - 0.03, u + 0.03, y0 + 0.5, yF, M.frameDark, 0.05); }
   }
-  // fascia with its cornice
+  // fascia with its cornice (its front face is recorded for the shop's name)
   fr.box(u0 - 0.05, u1 + 0.05, yF, yF + fh, 0, 0.24, fasciaCol, true, false);
+  if (u1 - u0 > 1.4) registerFascia([fr.P(u0 + 0.1, yF + 0.08, 0.246), fr.P(u1 - 0.1, yF + 0.08, 0.246), fr.P(u1 - 0.1, yF + fh - 0.08, 0.246), fr.P(u0 + 0.1, yF + fh - 0.08, 0.246)], fasciaCol);
   fr.box(u0 - 0.1, u1 + 0.1, yF + fh, yF + fh + 0.14, 0, 0.34, pil, true, false);
   if (g.awning) fr.awning(u0 + 0.1, u1 - 0.1, yF - 0.02, 0.9, 1.3, M[g.awning]);
 }
